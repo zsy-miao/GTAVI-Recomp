@@ -73,7 +73,7 @@ fn empty_config_has_the_windows_wire_defaults() {
         "activeProfile": "Default", "profiles": {},
         "language": "auto",
         "rememberWindowState": true,
-        "theme": {"preset": "coast", "colors": {}},
+        "theme": {"preset": "dusk", "colors": {}},
         "paths": {
             "gameDir": "", "larpExe": "", "dataDir": "", "cacheDir": "",
             "bindings": "", "shaderReplace": "", "modsDir": ""
@@ -246,7 +246,7 @@ fn launcher_palettes_and_legacy_colors_round_trip() {
     let dir = tempfile::tempdir().unwrap();
     let mut config = Config::default();
     for preset in [
-        "coast", "ember", "obsidian", "paper", "vice", "ocean", "leonida", "zinc", "chalk",
+        "dusk", "ember", "obsidian", "paper", "vice", "ocean", "leonida", "zinc", "chalk",
     ] {
         config.theme.preset = preset.into();
         config.save(dir.path()).unwrap();

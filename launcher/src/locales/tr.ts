@@ -1842,4 +1842,6 @@ export default {
   "{0} copied": "{0} kopyalandı",
   "Copy selected": "Seçilenleri kopyala",
   "Done": "Bitti",
+  "Dusk": "Alacakaranlık",
+  "Midnight indigo & sunset coral": "Gece çiviti ve gün batımı mercanı",
 } satisfies Record<string, string>

@@ -1842,4 +1842,6 @@ export default {
   "{0} copied": "{0} kopiert",
   "Copy selected": "Auswahl kopieren",
   "Done": "Fertig",
+  "Dusk": "Dämmerung",
+  "Midnight indigo & sunset coral": "Mitternachtsindigo & Abendrot",
 } satisfies Record<string, string>

@@ -259,7 +259,7 @@ fn parse_hex_rgb(hex: &str) -> Option<(u8, u8, u8)> {
 fn preset_caption(preset: &str) -> Option<u32> {
     // palette.ts bg-elevated in Win32 COLORREF order (0x00BBGGRR).
     Some(match preset {
-        "coast" => 0x0029_2814,
+        "dusk" => 0x0026_1612,
         "ember" => 0x0010_1214,
         "obsidian" => 0x0012_1212,
         "paper" => 0x00fc_fdfd,
@@ -728,7 +728,7 @@ mod tests {
     #[test]
     fn every_palette_has_an_explicit_windows_caption() {
         for (preset, [r, g, b], dark) in [
-            ("coast", [0x14, 0x28, 0x29], true),
+            ("dusk", [0x12, 0x16, 0x26], true),
             ("ember", [0x14, 0x12, 0x10], true),
             ("obsidian", [0x12, 0x12, 0x12], true),
             ("paper", [0xfd, 0xfd, 0xfc], false),
@@ -755,7 +755,7 @@ mod tests {
 
     #[test]
     fn windows_caption_color_matches_theme_top_surface_in_bgr_order() {
-        assert_eq!(preset_caption("coast"), Some(0x0029_2814));
+        assert_eq!(preset_caption("dusk"), Some(0x0026_1612));
         assert_eq!(caption_colorref_and_dark(None), (0x0029_2814, true));
         let unknown = Theme {
             preset: "from-a-newer-version".into(),

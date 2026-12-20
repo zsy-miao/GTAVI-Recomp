@@ -2084,4 +2084,6 @@ export default {
   "{0} copied": "Скопировано: {0}",
   "Copy selected": "Копировать выбранное",
   "Done": "Готово",
+  "Dusk": "Сумерки",
+  "Midnight indigo & sunset coral": "Полуночный индиго и закатный коралл",
 } satisfies Record<string, string>

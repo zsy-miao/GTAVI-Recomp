@@ -89,22 +89,22 @@ impl Theme {
         }
     }
 
-    pub const COAST: Self = Self {
-        bg: Rgb::hex(0x0e1c1d),
-        panel: Rgb::hex(0x142829),
-        surface: Rgb::hex(0x1b3436),
-        hover: Rgb::hex(0x24474a),
-        line: Rgb::hex(0x213a3c),
-        line_strong: Rgb::hex(0x3d5f61),
-        fg: Rgb::hex(0xf2ecdc),
-        muted: Rgb::hex(0xa9bbb6),
-        subtle: Rgb::hex(0x849b96),
-        accent: Rgb::hex(0xf0c75e),
-        on_accent: Rgb::hex(0x1d1705),
-        ok: Rgb::hex(0x7ed9a0),
-        warn: Rgb::hex(0xffb072),
+    pub const DUSK: Self = Self {
+        bg: Rgb::hex(0x0b0d17),
+        panel: Rgb::hex(0x121626),
+        surface: Rgb::hex(0x191f35),
+        hover: Rgb::hex(0x232b47),
+        line: Rgb::hex(0x252c48),
+        line_strong: Rgb::hex(0x3e4a75),
+        fg: Rgb::hex(0xf4f1ea),
+        muted: Rgb::hex(0xa8b0c9),
+        subtle: Rgb::hex(0x7c86a6),
+        accent: Rgb::hex(0xff784f),
+        on_accent: Rgb::hex(0x1a0803),
+        ok: Rgb::hex(0x4ade80),
+        warn: Rgb::hex(0xfbbf24),
         on_warn: Rgb::hex(0x1a1200),
-        danger: Rgb::hex(0xff8f82),
+        danger: Rgb::hex(0xff6b7a),
     };
 
     pub const EMBER: Self = Self {
@@ -279,7 +279,7 @@ impl Theme {
             let key = key.trim().to_ascii_lowercase();
             if key == "preset" {
                 theme = match value.to_ascii_lowercase().as_str() {
-                    "coast" => Self::COAST,
+                    "dusk" => Self::DUSK,
                     "ember" => Self::EMBER,
                     "obsidian" => Self::OBSIDIAN,
                     "paper" => Self::PAPER,
@@ -322,7 +322,7 @@ mod tests {
     use super::*;
 
     const PRESETS: [&str; 10] = [
-        "coast", "ember", "obsidian", "paper", "vice", "ocean", "leonida", "zinc", "chalk", "ink",
+        "dusk", "ember", "obsidian", "paper", "vice", "ocean", "leonida", "zinc", "chalk", "ink",
     ];
 
     #[test]

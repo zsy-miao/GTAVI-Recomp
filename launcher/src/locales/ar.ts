@@ -1842,4 +1842,6 @@ export default {
   "{0} copied": "تم نسخ {0}",
   "Copy selected": "نسخ المحدد",
   "Done": "تم",
+  "Dusk": "الشفق",
+  "Midnight indigo & sunset coral": "نيلي منتصف الليل ومرجان الغروب",
 } satisfies Record<string, string>

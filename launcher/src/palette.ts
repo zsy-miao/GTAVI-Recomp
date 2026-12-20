@@ -36,26 +36,26 @@ export const CORE_TOKEN_KEYS = ['bg', 'surface', 'fg', 'accent'] as const
 
 export const PALETTE_PRESETS: PalettePreset[] = [
   {
-    id: 'coast',
-    backendPreset: 'coast',
-    name: 'Coast',
-    tagline: 'Dark sea green & low sun',
+    id: 'dusk',
+    backendPreset: 'dusk',
+    name: 'Dusk',
+    tagline: 'Midnight indigo & sunset coral',
     scheme: 'dark',
     tokens: {
-      bg: '#0e1c1d',
-      'bg-elevated': '#142829',
-      surface: '#1b3436',
-      'surface-hover': '#24474a',
-      border: '#213a3c',
-      'border-strong': '#3d5f61',
-      fg: '#f2ecdc',
-      'fg-muted': '#a9bbb6',
-      'fg-subtle': '#849b96',
-      accent: '#f0c75e',
-      'accent-fg': '#1d1705',
-      ok: '#7ed9a0',
-      warn: '#ffb072',
-      danger: '#ff8f82',
+      bg: '#0b0d17',
+      'bg-elevated': '#121626',
+      surface: '#191f35',
+      'surface-hover': '#232b47',
+      border: '#252c48',
+      'border-strong': '#3e4a75',
+      fg: '#f4f1ea',
+      'fg-muted': '#a8b0c9',
+      'fg-subtle': '#7c86a6',
+      accent: '#ff784f',
+      'accent-fg': '#1a0803',
+      ok: '#4ade80',
+      warn: '#fbbf24',
+      danger: '#ff6b7a',
     },
   },
   {
@@ -302,7 +302,7 @@ export function detectActivePreset(theme: Theme): PresetId {
   const found = ALL_PRESETS.find(
     preset => preset.id !== 'ink' && preset.backendPreset === theme.preset,
   )
-  return found ? found.id : 'coast'
+  return found ? found.id : 'dusk'
 }
 
 export function hasCustomTokenOverrides(theme: Theme): boolean {

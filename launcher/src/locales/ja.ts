@@ -1998,4 +1998,6 @@ export default {
   "{0} copied": "{0} 件コピー済み",
   "Copy selected": "選択項目をコピー",
   "Done": "完了",
+  "Dusk": "黄昏",
+  "Midnight indigo & sunset coral": "ミッドナイトインディゴと夕焼けコーラル",
 } satisfies Record<string, string>

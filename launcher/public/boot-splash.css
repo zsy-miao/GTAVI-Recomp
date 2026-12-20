@@ -1,6 +1,6 @@
 html, body {
   margin: 0;
-  background: var(--bg, #0e1c1d);
+  background: var(--bg, #0b0d17);
 }
 
 .boot-splash {
@@ -9,7 +9,7 @@ html, body {
   z-index: 9999;
   display: grid;
   place-items: center;
-  background: var(--bg, #0e1c1d);
+  background: var(--bg, #0b0d17);
   opacity: 1;
 }
 
@@ -30,14 +30,14 @@ html, body {
 
 .boot-splash-word {
   font: 700 34px/1 Archivo, "Segoe UI", system-ui, sans-serif;
-  color: var(--fg, #f2ecdc);
+  color: var(--fg, #f4f1ea);
 }
 
-/* The mark's colours, here and in the side menu. The fallbacks are Coast. */
-.cal-sky { fill: var(--surface-hover, #24474a); }
-.cal-sun { fill: var(--accent, #f0c75e); }
-.cal-wave-far { fill: var(--border-strong, #3d5f61); }
-.cal-wave-near { fill: var(--fg-muted, #a9bbb6); }
+/* The mark's colours, here and in the side menu. The fallbacks are Dusk. */
+.cal-sky { fill: var(--surface-hover, #232b47); }
+.cal-sun { fill: var(--accent, #ff784f); }
+.cal-wave-far { fill: var(--border-strong, #3e4a75); }
+.cal-wave-near { fill: var(--fg-muted, #a8b0c9); }
 
 /* The sun waits behind the waves until the window is visible, then rises once. */
 @media (prefers-reduced-motion: no-preference) {

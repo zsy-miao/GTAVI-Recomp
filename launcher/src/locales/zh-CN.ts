@@ -2031,4 +2031,6 @@ export default {
   "{0} copied": "已复制 {0}",
   "Copy selected": "复制所选内容",
   "Done": "完成",
+  "Dusk": "暮色",
+  "Midnight indigo & sunset coral": "午夜靛蓝与日落珊瑚",
 } satisfies Record<string, string>

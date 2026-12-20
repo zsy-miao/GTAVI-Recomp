@@ -2046,4 +2046,6 @@ export default {
   "{0} copied": "{0}개 복사됨",
   "Copy selected": "선택 항목 복사",
   "Done": "완료",
+  "Dusk": "황혼",
+  "Midnight indigo & sunset coral": "미드나이트 인디고와 노을 코랄",
 } satisfies Record<string, string>

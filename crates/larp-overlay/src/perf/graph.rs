@@ -169,9 +169,9 @@ mod tests {
 
     #[test]
     fn spikes_contrast_with_preset_and_custom_accents() {
-        for preset in ["coast", "ember", "obsidian", "paper", "vice", "ocean", "leonida", "zinc", "chalk", "ink"] {
+        for preset in ["dusk", "ember", "obsidian", "paper", "vice", "ocean", "leonida", "zinc", "chalk", "ink"] {
             let t = Theme::parse(preset);
-            let expected = if matches!(preset, "vice" | "ink") { t.warn } else { t.danger };
+            let expected = if matches!(preset, "dusk" | "vice" | "ink") { t.warn } else { t.danger };
             assert_eq!(spike_color(&t), expected, "{preset}");
         }
         let custom = Theme::parse("ocean;danger=#18e0cf;warn=#18e0d0");

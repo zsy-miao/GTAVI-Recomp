@@ -1,6 +1,7 @@
 /* Coast: Cal's own layout, loaded last. VODKA's stylesheets stay as they are, so its changes still merge.
  * A dark side menu, flat upright shapes, and only theme token colours, so every palette works. */
 :root {
+  --cal-bg-image: none;
   --sk: 0deg;
   --slab: var(--accent);
   --menu-width: 176px;
@@ -14,7 +15,24 @@
 
 /* ------------------------------------------------------------------ frame */
 .app-frame {
+  position: relative;
   flex-direction: row;
+  background-color: var(--bg);
+}
+.app-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--cal-bg-image);
+  background-size: cover;
+  background-position: center;
+  opacity: 0.22;
+  pointer-events: none;
+  z-index: 0;
+}
+.app-frame > * {
+  position: relative;
+  z-index: 1;
 }
 .content {
   flex: 1;

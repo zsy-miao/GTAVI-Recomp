@@ -210,7 +210,7 @@ pub struct Theme {
 impl Default for Theme {
     fn default() -> Self {
         Self {
-            preset: "coast".into(),
+            preset: "dusk".into(),
             colors: Default::default(),
         }
     }
@@ -439,7 +439,7 @@ impl Config {
         ensure!(
             matches!(
                 self.theme.preset.as_str(),
-                "coast" | "ember" | "obsidian" | "paper" | "vice" | "ocean" | "leonida" | "zinc" | "chalk"
+                "dusk" | "ember" | "obsidian" | "paper" | "vice" | "ocean" | "leonida" | "zinc" | "chalk"
             ),
             "Unknown theme"
         );

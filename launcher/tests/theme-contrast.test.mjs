@@ -25,9 +25,9 @@ function readable(label, foreground, background) {
   assert.ok(contrast >= 4.5, label + ' contrast ' + contrast.toFixed(2))
 }
 
-test('both pickers offer seven named presets, Coast first, that need no saved overrides', () => {
+test('both pickers offer seven named presets, Dusk first, that need no saved overrides', () => {
   assert.deepEqual(PALETTE_PRESETS.map(({ id, name }) => [id, name]), [
-    ['coast', 'Coast'], ['ember', 'Ember'], ['obsidian', 'Obsidian'], ['paper', 'Paper'],
+    ['dusk', 'Dusk'], ['ember', 'Ember'], ['obsidian', 'Obsidian'], ['paper', 'Paper'],
     ['vice', 'Vice'], ['ocean', 'Ocean'], ['leonida', 'Leonida'],
   ])
   for (const { id, tokens, scheme } of PALETTE_PRESETS) {
@@ -84,18 +84,18 @@ test('theme defaults keep descriptions and warnings readable on their actual sur
   }
 })
 
-test('Coast is the default and the fallback for an unknown saved preset', () => {
-  assert.equal(detectActivePreset({ preset: 'from-a-newer-version', colors: {} }), 'coast')
-  assert.equal(getPreset('from-a-newer-version').id, 'coast')
-  // Without a theme attribute the page must already be Coast.
-  assert.match(css('theme.css'), /:root,\s*:root\[data-theme="coast"\] \{/)
+test('Dusk is the default and the fallback for an unknown saved preset', () => {
+  assert.equal(detectActivePreset({ preset: 'from-a-newer-version', colors: {} }), 'dusk')
+  assert.equal(getPreset('from-a-newer-version').id, 'dusk')
+  // Without a theme attribute the page must already be Dusk.
+  assert.match(css('theme.css'), /:root,\s*:root\[data-theme="dusk"\] \{/)
 })
 
 test('window, page and startup screen share one colour, so nothing flashes before the splash', () => {
-  const { bg } = getPreset('coast').tokens
+  const { bg } = getPreset('dusk').tokens
   const window = JSON.parse(css('../src-tauri/tauri.conf.json')).app.windows[0]
   assert.equal(window.backgroundColor, bg)
-  assert.match(css('../index.html'), /<html[^>]* data-theme="coast"/)
+  assert.match(css('../index.html'), /<html[^>]* data-theme="dusk"/)
   const splash = css('../public/boot-splash.css')
   for (const selector of ['html, body', '.boot-splash']) {
     const rules = splash.split(selector + ' {')[1].split('}')[0]
