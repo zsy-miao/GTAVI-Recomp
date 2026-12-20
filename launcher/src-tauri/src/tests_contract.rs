@@ -121,9 +121,8 @@ fn initial_paths_distinguish_working_directory_portable_and_base() {
                 }
             );
 
-            fs::write(install.join("vodka-portable.txt"), "").unwrap();
+            fs::write(install.join("cal-portable.txt"), "").unwrap();
             assert!(portable_directory(&install));
-            assert!(!use_legacy_directory(&install, false));
             fs::create_dir(install.join("cache")).unwrap();
             fs::create_dir(install.join("data")).unwrap();
             fs::write(install.join("vodka.exe"), "").unwrap();
@@ -141,8 +140,7 @@ fn initial_paths_distinguish_working_directory_portable_and_base() {
                 Paths {
                     game_dir: game.clone(),
                     larp_exe: install.join("vodka.exe"),
-                    bindings: game.join("bindings.ini"),
-                    data_dir: game.join("data"),
+                    data_dir: install.join("data"),
                     cache_dir: install.join("cache"),
                     ..Paths::default()
                 }
@@ -191,7 +189,6 @@ fn initial_environment_beats_discovery_but_saved_paths_win_on_reload() {
             config.paths.cache_dir = root.join("saved cache");
             config.save(&base).unwrap();
             assert!(portable_directory(&base));
-            assert!(use_legacy_directory(&base, false));
             assert_eq!(Config::load(&base).unwrap(), config);
         },
     );

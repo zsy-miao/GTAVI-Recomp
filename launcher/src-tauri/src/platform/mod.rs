@@ -22,10 +22,13 @@ use tauri::{State, async_runtime};
 
 /// The Linux shell owns the guest lifecycle, paths and preparation output.
 pub(crate) const WRAPPED: bool = cfg!(target_os = "linux");
-pub(crate) const UPDATES: bool = cfg!(windows);
+/// Off until Cal publishes releases it can install from.
+pub(crate) const UPDATES: bool = false;
 pub(crate) fn authorize_update() -> Reply<()> {
     if UPDATES {
         Ok(())
+    } else if cfg!(windows) {
+        Err("Automatic updates are off in this version of Cal.".into())
     } else {
         Err("Use the manual Linux release archive".into())
     }
@@ -61,8 +64,8 @@ pub(crate) struct Capabilities {
 pub(crate) fn capabilities(base: &Path, c: &Config) -> Capabilities {
     let root = c.paths.larp_exe.parent().map(Path::to_owned);
     let facts = Capabilities {
-        update_mode: "automatic",
-        archive: "vodka-win64.zip",
+        update_mode: "manual",
+        archive: "cal-win64.zip",
         profile: true,
         agility: true,
         shortcut: true,
@@ -134,4 +137,14 @@ pub(crate) fn import_launcher_settings(state: State<'_, Launcher>, import: bool)
         return Err("Stop the active operation first".into());
     }
     reply(accept(&state.base, import))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn updates_are_off_until_cal_has_releases() {
+        assert!(authorize_update().is_err());
+    }
 }

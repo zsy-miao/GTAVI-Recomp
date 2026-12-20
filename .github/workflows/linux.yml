@@ -10,7 +10,6 @@ on:
       - 'crates/larp-hle/src/modules/xgamesave/layout.rs'
       - 'shaders/replace/**'
       - 'scripts/tests/build-release.ps1'
-      - 'scripts/publish-mirror.ps1'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'rust-toolchain.toml'

@@ -51,18 +51,10 @@ pub fn initial(base: &Path) -> Config {
         })
         .find(|file| file.is_file())
         .unwrap_or_default();
-    let bindings = from_env("LARP_MNK_BINDINGS").unwrap_or_else(|| {
-        let file = game_dir.join("bindings.ini");
-        if file.is_absolute() && file.is_file() {
-            file
-        } else {
-            PathBuf::new()
-        }
-    });
-    let data_dir = from_env("LARP_DATA_DIR")
-        .or_else(|| existing_subdir(&game_dir, "data"))
-        .or_else(|| beside.and_then(|dir| existing_subdir(dir, "data")))
-        .unwrap_or_else(|| base.join("data"));
+    // A game folder may hold another program's bindings.ini and data folder.
+    // Cal takes neither unless told to with LARP_MNK_BINDINGS or LARP_DATA_DIR.
+    let bindings = from_env("LARP_MNK_BINDINGS").unwrap_or_default();
+    let data_dir = data_dir(beside, base, from_env("LARP_DATA_DIR"));
     // A portable install keeps its cache beside the launcher (#709).
     let cache_dir = from_env("LARP_CACHE_DIR")
         .or_else(|| beside.and_then(|dir| existing_subdir(dir, "cache")))
@@ -80,6 +72,13 @@ pub fn initial(base: &Path) -> Config {
         ..Config::default()
     }
 }
+/// The environment's folder, else a `data` folder beside the launcher (a portable
+/// install), else `data` in the launcher's own folder. Never one in the game folder.
+fn data_dir(beside: Option<&Path>, base: &Path, env: Option<PathBuf>) -> PathBuf {
+    env.or_else(|| beside.and_then(|dir| existing_subdir(dir, "data")))
+        .unwrap_or_else(|| base.join("data"))
+}
+
 /// `<dir>/<name>` when `dir` is absolute and already holds that folder:
 /// the `data` and `cache` folders of a packaged or portable install.
 pub(crate) fn existing_subdir(dir: &Path, name: &str) -> Option<PathBuf> {
@@ -118,18 +117,13 @@ pub(crate) fn base_dir(
     launcher: &Path,
     fallback: impl FnOnce() -> anyhow::Result<PathBuf>,
 ) -> anyhow::Result<PathBuf> {
-    use crate::{portable_directory, use_legacy_directory};
-    let legacy = Path::new("F:/UserData/larp-launcher");
+    use crate::portable_directory;
     let portable = launcher.parent().map(Path::to_owned)
         .filter(|dir| portable_directory(dir));
-    let base = if let Some(dir) = portable {
-        dir
-    } else if use_legacy_directory(legacy, cfg!(debug_assertions)) {
-        legacy.to_owned()
-    } else {
-        fallback()?
-    };
-    Ok(base)
+    Ok(match portable {
+        Some(dir) => dir,
+        None => fallback()?,
+    })
 }
 
 pub(crate) fn shader_dir(root: &Path) -> Option<PathBuf> {
@@ -142,3 +136,20 @@ pub(crate) fn shader_dir(root: &Path) -> Option<PathBuf> {
 pub(crate) use crate::config::validate_path as check_path;
 
 pub(crate) use crate::config::migrate_core_exe as migrate_core;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_data_folder_in_the_game_folder_is_not_adopted() {
+        let temp = tempfile::tempdir().unwrap();
+        let game = temp.path().join("game");
+        std::fs::create_dir_all(game.join("data")).unwrap();
+        let base = temp.path().join("base");
+        assert_eq!(data_dir(None, &base, None), base.join("data"));
+        assert_eq!(data_dir(Some(&game), &base, None), game.join("data"));
+        let set = temp.path().join("set");
+        assert_eq!(data_dir(Some(&game), &base, Some(set.clone())), set);
+    }
+}
