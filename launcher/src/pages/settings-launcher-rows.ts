@@ -32,7 +32,16 @@ export function renderLauncherRows(): string {
         <button type="button" class="btn sm" id="shortcut-create" data-shortcut="create"${disabled}>${tx('Create shortcut')}</button>
         <button type="button" class="btn sm ghost" id="shortcut-remove" data-shortcut="remove"${disabled}>${tx('Remove shortcut')}</button>
       </div>
-    </div>`}`
+    </div>`}
+    <div class="setting-row" data-row-key="vodkaMove">
+      <div class="setting-info">
+        <span class="setting-label">${tx('Move from VODKA')}</span>
+        <p class="setting-desc">${tx('VODKA keeps working. Cal only copies.')}</p>
+      </div>
+      <div class="setting-control-cell">
+        <button type="button" class="btn sm" data-action="vodka-move-open">${tx('Move from VODKA')}</button>
+      </div>
+    </div>`
 }
 
 export async function setWindowPreference(input: HTMLInputElement, value = input.checked): Promise<void> {

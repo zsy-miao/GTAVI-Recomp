@@ -1834,4 +1834,12 @@ export default {
   "Home": "الرئيسية",
   "This PC": "هذا الكمبيوتر",
   "{0} enabled": "{0} مفعّل",
+  "Move from VODKA": "النقل من VODKA",
+  "VODKA keeps working. Cal only copies.": "سيواصل VODKA العمل، إذ ينسخ Cal الملفات فقط.",
+  "Some shaders may still need preparing.": "قد تحتاج بعض المظللات إلى التحضير.",
+  "Game data": "بيانات اللعبة",
+  "Copying…": "جارٍ النسخ…",
+  "{0} copied": "تم نسخ {0}",
+  "Copy selected": "نسخ المحدد",
+  "Done": "تم",
 } satisfies Record<string, string>

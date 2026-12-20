@@ -2023,4 +2023,12 @@ export default {
   "Home": "主页",
   "This PC": "此电脑",
   "{0} enabled": "已启用 {0} 个",
+  "Move from VODKA": "从 VODKA 迁移",
+  "VODKA keeps working. Cal only copies.": "VODKA 仍可继续使用，Cal 仅复制文件。",
+  "Some shaders may still need preparing.": "部分着色器可能仍需要准备。",
+  "Game data": "游戏数据",
+  "Copying…": "正在复制…",
+  "{0} copied": "已复制 {0}",
+  "Copy selected": "复制所选内容",
+  "Done": "完成",
 } satisfies Record<string, string>

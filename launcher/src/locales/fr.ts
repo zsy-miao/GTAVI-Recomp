@@ -2063,4 +2063,12 @@ export default {
   "Home": "Accueil",
   "This PC": "Ce PC",
   "{0} enabled": "{0} activés",
+  "Move from VODKA": "Importer depuis VODKA",
+  "VODKA keeps working. Cal only copies.": "VODKA continue de fonctionner. Cal ne fait que copier.",
+  "Some shaders may still need preparing.": "Certains shaders devront peut-être encore être préparés.",
+  "Game data": "Données du jeu",
+  "Copying…": "Copie en cours…",
+  "{0} copied": "{0} copiés",
+  "Copy selected": "Copier la sélection",
+  "Done": "Terminé",
 } satisfies Record<string, string>

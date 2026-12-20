@@ -2038,4 +2038,12 @@ export default {
   "Home": "홈",
   "This PC": "이 PC",
   "{0} enabled": "{0}개 사용 중",
+  "Move from VODKA": "VODKA에서 가져오기",
+  "VODKA keeps working. Cal only copies.": "VODKA는 계속 작동합니다. Cal은 복사만 수행합니다.",
+  "Some shaders may still need preparing.": "일부 셰이더는 여전히 준비가 필요할 수 있습니다.",
+  "Game data": "게임 데이터",
+  "Copying…": "복사 중…",
+  "{0} copied": "{0}개 복사됨",
+  "Copy selected": "선택 항목 복사",
+  "Done": "완료",
 } satisfies Record<string, string>

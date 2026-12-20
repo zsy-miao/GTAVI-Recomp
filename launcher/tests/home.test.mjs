@@ -99,6 +99,8 @@ function fixture(overrides = {}) {
     refreshRuntimes() {},
     refreshSaveSources() {},
     refreshMods() {},
+    renderMoveCard: () => '',
+    updateMoveSlot() {},
     setNotice() {},
     ...overrides,
   }

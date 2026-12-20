@@ -1834,4 +1834,12 @@ export default {
   "Home": "Start",
   "This PC": "Dieser PC",
   "{0} enabled": "{0} aktiviert",
+  "Move from VODKA": "Von VODKA übernehmen",
+  "VODKA keeps working. Cal only copies.": "VODKA funktioniert weiter. Cal kopiert nur.",
+  "Some shaders may still need preparing.": "Einige Shader müssen möglicherweise noch vorbereitet werden.",
+  "Game data": "Spieldaten",
+  "Copying…": "Wird kopiert…",
+  "{0} copied": "{0} kopiert",
+  "Copy selected": "Auswahl kopieren",
+  "Done": "Fertig",
 } satisfies Record<string, string>

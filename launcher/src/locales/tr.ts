@@ -1834,4 +1834,12 @@ export default {
   "Home": "Ana Sayfa",
   "This PC": "Bu Bilgisayar",
   "{0} enabled": "{0} etkin",
+  "Move from VODKA": "VODKA dan aktar",
+  "VODKA keeps working. Cal only copies.": "VODKA çalışmaya devam eder. Cal yalnızca kopyalar.",
+  "Some shaders may still need preparing.": "Bazı gölgelendiricilerin yine de hazırlanması gerekebilir.",
+  "Game data": "Oyun verileri",
+  "Copying…": "Kopyalanıyor…",
+  "{0} copied": "{0} kopyalandı",
+  "Copy selected": "Seçilenleri kopyala",
+  "Done": "Bitti",
 } satisfies Record<string, string>

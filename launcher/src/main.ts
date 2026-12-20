@@ -6,6 +6,7 @@ import { setNotice } from './feedback'
 import { setLanguage, t } from './i18n'
 import { type ModChange } from './mods'
 import { firstRunProcessChanged, runFirstRunAction } from './pages/first-run'
+import { refreshVodkaFound, runMoveAction, toggleMoveItem, type MoveItem } from './pages/move'
 import { editShortcut, setWindowPreference } from './pages/settings-launcher-rows'
 import {
   commitCapturedKey,
@@ -172,6 +173,14 @@ function wireEvents(): void {
       } else if (button.dataset.shortcut) {
         await editShortcut(button.dataset.shortcut, flushPendingWrites)
       } else if (button.dataset.action) {
+        if (button.dataset.action.startsWith('vodka-move-')) {
+          await runMoveAction(button.dataset.action, selectTab, async copied => {
+            if (copied.includes('settings')) await refreshReady()
+            if (copied.includes('mods')) void refreshMods()
+            if (copied.includes('saves')) void refreshSaveSources()
+          })
+          return
+        }
         await runAction(button.dataset.action, button)
         if (button.dataset.action.startsWith('setup-') && state.firstRunPending && state.tab === 'Play') renderPane()
       } else if (button.dataset.core) {
@@ -257,6 +266,10 @@ function wireEvents(): void {
   app.addEventListener('change', event => {
     if (state.updateInstalling) return
     const target = event.target as HTMLInputElement | HTMLSelectElement
+    if (target.dataset.moveItem) {
+      toggleMoveItem(target.dataset.moveItem as MoveItem, (target as HTMLInputElement).checked)
+      return
+    }
     if (target.dataset.profileSelect !== undefined) {
       const form = el('new-profile')
       if (target.value) {
@@ -608,6 +621,7 @@ async function main(): Promise<void> {
   deliverStartupStatus(state.boot.startupStatus)
 
   void refreshReady()
+  if (typeof refreshVodkaFound === 'function') void refreshVodkaFound()
   const settings = refreshSettings()
   void refreshBindings()
   const runtimes = state.config.paths.larpExe ? refreshRuntimes(false) : undefined

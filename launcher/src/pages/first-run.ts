@@ -11,6 +11,7 @@ import { state } from '../state'
 import { esc } from '../ui'
 import { views } from '../views'
 import { refineFailureNotice } from './logs'
+import { renderMoveCard } from './move'
 import { importSaveSource, refreshSaveSources } from './saves'
 import { saveDate, slotCount } from './saves/confirm'
 import './first-run.css'
@@ -219,7 +220,8 @@ function pcNote(): string {
 }
 
 export function renderFirstRunSetup(): string {
-  return `<section class="onboarding-card guided-setup" aria-labelledby="setup-title">
+  const move = typeof renderMoveCard === 'function' ? renderMoveCard() : ''
+  return `${move}<section class="onboarding-card guided-setup" aria-labelledby="setup-title">
     <div class="page-head"><div><h1 id="setup-title">${tx('Set up VODKA')}</h1><p>${esc(firstRunSubtitle())}</p></div></div>
     <ol class="setup-steps">
       ${pathStep('gameDir', true)}

@@ -17,6 +17,7 @@ import { state } from '../state'
 import { esc } from '../ui'
 import { type Page } from '../views'
 import { firstRunPlayHint, firstRunReady, firstRunSubtitle, showFirstRun } from './first-run'
+import { renderMoveCard, updateMoveSlot } from './move'
 import { consoleField } from './settings/presets'
 
 export function isPlaying(): boolean {
@@ -187,7 +188,7 @@ export function renderHome(): string {
         </div>
       </div>
     </section>
-    <div id="home-extra"></div>
+    <div id="home-extra">${renderMoveCard()}</div>
     <div id="home-problem-slot">${renderGameProblem()}</div>
     <div class="home-grid" id="home-grid">
       ${renderPcCard()}
@@ -201,6 +202,7 @@ export function updateHome(): void {
   const subEl = el('home-sub')
   if (titleEl) titleEl.textContent = playHeading()[0]
   if (subEl) subEl.innerHTML = `<bdi>${esc(homeSubtitle())}</bdi>`
+  updateMoveSlot()
   const problemSlot = el('home-problem-slot')
   if (problemSlot) {
     const html = renderGameProblem()

@@ -1990,4 +1990,12 @@ export default {
   "Home": "ホーム",
   "This PC": "この PC",
   "{0} enabled": "{0} 件有効",
+  "Move from VODKA": "VODKA から移行",
+  "VODKA keeps working. Cal only copies.": "VODKA は引き続き動作します。Cal はコピーのみを行います。",
+  "Some shaders may still need preparing.": "一部のシェーダーは準備が必要になる場合があります。",
+  "Game data": "ゲームデータ",
+  "Copying…": "コピー中…",
+  "{0} copied": "{0} 件コピー済み",
+  "Copy selected": "選択項目をコピー",
+  "Done": "完了",
 } satisfies Record<string, string>
