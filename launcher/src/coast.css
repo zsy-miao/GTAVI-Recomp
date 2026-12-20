@@ -4,123 +4,126 @@
   --cal-bg-image: url("/brand/backdrop.jpg");
   --sk: 0deg;
   --slab: var(--accent);
-  --menu-width: 176px;
+  --menu-width: 0px;
   --menu: light-dark(color-mix(in srgb, var(--bg) 95%, black), color-mix(in srgb, var(--bg) 72%, black));
-  --strip: 36px;
+  --strip: 32px;
   --inset: clamp(16px, 2.6vw, 48px);
   --side: clamp(236px, 25vw, 340px);
   /* Popovers sit in the window, not in the content column, so --gutter does not line up there. */
-  --window-gutter: max(var(--inset), calc((100vw - var(--menu-width) - var(--wide)) / 2));
+  --window-gutter: max(var(--inset), calc((100vw - var(--wide)) / 2));
 }
 
 /* ------------------------------------------------------------------ frame */
 .app-frame {
   position: relative;
-  flex-direction: row;
+  flex-direction: column;
   background-color: var(--bg);
-}
-.app-frame::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: var(--cal-bg-image);
-  background-size: cover;
-  background-position: 62% 28%;
-  filter: saturate(1.12) contrast(1.04);
-  opacity: 0.45;
-  pointer-events: none;
-  z-index: 0;
-}
-.app-frame > * {
-  position: relative;
-  z-index: 1;
 }
 .content {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
 /* Empty strip: it drags the window and keeps the page clear of the window controls. */
 .app-frame .titlebar {
-  position: static;
-  flex: none;
-  height: var(--strip);
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  height: 54px;
+  z-index: 5;
+  pointer-events: none;
+}
+.app-frame .titlebar .win-controls {
+  pointer-events: auto;
 }
 
-/* -------------------------------------------------------------- side menu */
+/* --------------------------------------------------------------- top bar */
 .side-menu {
   flex: none;
-  width: var(--menu-width);
+  width: 100%;
+  height: 54px;
   display: flex;
-  flex-direction: column;
-  gap: 20px;
-  padding: 18px 10px 12px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 124px 0 18px;
   background: var(--menu);
+  border-bottom: 1px solid var(--border);
 }
 .side-menu .brand {
-  gap: 11px;
+  gap: 10px;
   margin: 0;
-  padding-inline: 8px;
+  padding-inline: 0;
   direction: inherit;
+  flex: none;
 }
 .cal-mark {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
   pointer-events: none;
 }
 .side-menu .brand b {
-  font: 700 23px/32px Archivo, "Segoe UI", system-ui, sans-serif;
+  font: 700 20px/28px Archivo, "Segoe UI", system-ui, sans-serif;
   font-stretch: 100%;
   letter-spacing: 0;
 }
 .side-menu .nav {
   flex: 1;
-  min-height: 0;
-  flex-direction: column;
-  gap: 4px;
-  overflow: hidden auto;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: auto hidden;
   scrollbar-width: none;
 }
 .menu-item {
   flex: none;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 11px;
-  width: 100%;
-  min-height: 40px;
-  padding: 6px 11px;
+  gap: 7px;
+  width: auto;
+  height: 100%;
+  min-height: 0;
+  padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
   background: none;
   color: var(--fg-muted);
-  font: 600 15px/1.3 var(--font-sans);
-  text-align: start;
+  font: 700 13px/1 var(--font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: center;
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
+  transition: color 0.15s, border-color 0.15s;
 }
 .menu-item svg {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 15px;
+  height: 15px;
 }
 .menu-item > span:not(.badge) {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  flex: none;
 }
 .menu-item:hover {
-  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  background: none;
   color: var(--fg);
 }
 .menu-item[aria-selected='true'] {
-  /* Light palettes put surface close to the page, so the row takes the raised white instead. */
-  background: light-dark(var(--bg-elevated), var(--surface));
+  background: none;
   color: var(--fg);
+  border-bottom-color: #38e8ff;
 }
 .menu-item[aria-selected='true'] svg {
-  color: var(--accent);
+  color: #38e8ff;
 }
 /* The menu scrolls in very short windows, which would clip an outer ring. */
 .app-frame .menu-item:focus-visible {
@@ -256,57 +259,82 @@
   overflow: hidden;
   border-radius: 14px;
   border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--bg-elevated) 72%, transparent);
-  backdrop-filter: blur(14px) saturate(140%);
-  min-height: 156px;
+  background-color: var(--bg-elevated);
+  background-image: var(--cal-bg-image);
+  background-size: cover;
+  background-position: 64% 30%;
+  min-height: 190px;
   display: flex;
   align-items: flex-end;
 }
-.home-scene {
+.home-hero-scrim {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  background:
+    linear-gradient(90deg, rgba(11, 13, 23, 0.92) 0%, rgba(11, 13, 23, 0.48) 44%, rgba(11, 13, 23, 0.08) 100%),
+    linear-gradient(180deg, rgba(11, 13, 23, 0.18) 0%, rgba(11, 13, 23, 0) 55%, rgba(11, 13, 23, 0.94) 100%);
   pointer-events: none;
 }
 .home-hero-body {
   position: relative;
   z-index: 1;
   width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px 22px;
-}
-.home-hero-copy {
-  min-width: 0;
-  flex: 1 1 260px;
+  padding: 20px 24px;
 }
 .home-hero-copy h1 {
   margin: 0;
-  font: 700 24px/1.18 var(--font-sans);
-  color: var(--fg);
+  font: 800 28px/1.15 var(--font-sans);
+  color: #f8fafc;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+}
+.home-hero-tag {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #cbd5e1;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+}
+.home-launch-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
 }
 .home-hero-sub {
-  margin: 6px 0 0;
-  font-size: 13.5px;
+  margin: 0;
+  font-size: 12.5px;
   color: var(--fg-muted);
+  text-align: center;
 }
 .home-launch-group {
   flex: none;
 }
 #home-launch {
-  font: 700 18px/1 var(--font-sans);
+  font: 800 15px/1 var(--font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   min-height: 44px;
-  padding-inline: 22px;
+  padding-inline: 26px;
+  background: linear-gradient(90deg, #ff4fa3 0%, #7c8cff 52%, #38e8ff 100%);
+  color: #090d14;
+  border: 0;
+  box-shadow: 0 6px 24px rgba(255, 79, 163, 0.32), 0 6px 24px rgba(56, 232, 255, 0.22);
 }
 #home-launch-more {
   min-height: 44px;
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--border-strong);
 }
 #home-launch-more svg {
   transform: rotate(180deg);
+}
+.home-grid-wrap {
+  display: grid;
+  gap: 14px;
+}
+#home-extra:empty {
+  display: none;
 }
 .home-problem {
   display: flex;

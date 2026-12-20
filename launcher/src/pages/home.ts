@@ -174,25 +174,30 @@ export function renderHome(): string {
   const [title] = playHeading()
   return `<div class="home-page">
     <section class="home-hero" aria-labelledby="home-title">
-      ${homeSceneSvg()}
+      <div class="home-hero-scrim" aria-hidden="true"></div>
       <div class="home-hero-body">
         <div class="home-hero-copy">
           <h1 id="home-title">${esc(title)}</h1>
-          <p class="home-hero-sub" id="home-sub"><bdi>${esc(homeSubtitle())}</bdi></p>
-        </div>
-        <div class="launch-group home-launch-group">
-          <button type="button" class="btn primary btn-launch" id="home-launch" data-action="hero-play" disabled>
-            ${icons.play}<span>${tx('Play')}</span>
-          </button>
-          <button type="button" class="btn primary" id="home-launch-more" popovertarget="launch-menu" aria-label="${tx('More launch options')}" title="${tx('More launch options')}">${icons.chevron}</button>
+          <p class="home-hero-tag">${esc(graphicsSummary())}</p>
         </div>
       </div>
     </section>
-    <div id="home-extra">${renderMoveCard()}</div>
+    <section class="home-launch-strip" aria-label="${tx('Play')}">
+      <div class="launch-group home-launch-group">
+        <button type="button" class="btn primary btn-launch" id="home-launch" data-action="hero-play" disabled>
+          ${icons.play}<span>${tx('Play')}</span>
+        </button>
+        <button type="button" class="btn primary" id="home-launch-more" popovertarget="launch-menu" aria-label="${tx('More launch options')}" title="${tx('More launch options')}">${icons.chevron}</button>
+      </div>
+      <p class="home-hero-sub" id="home-sub"><bdi>${esc(homeSubtitle())}</bdi></p>
+    </section>
     <div id="home-problem-slot">${renderGameProblem()}</div>
-    <div class="home-grid" id="home-grid">
-      ${renderPcCard()}
-      ${renderSetupCard()}
+    <div class="home-grid-wrap">
+      <div id="home-extra">${renderMoveCard()}</div>
+      <div class="home-grid" id="home-grid">
+        ${renderPcCard()}
+        ${renderSetupCard()}
+      </div>
     </div>
   </div>`
 }
