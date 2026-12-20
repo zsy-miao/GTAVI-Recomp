@@ -25,9 +25,9 @@ function readable(label, foreground, background) {
   assert.ok(contrast >= 4.5, label + ' contrast ' + contrast.toFixed(2))
 }
 
-test('both pickers offer six named presets that need no saved overrides', () => {
+test('both pickers offer seven named presets, Coast first, that need no saved overrides', () => {
   assert.deepEqual(PALETTE_PRESETS.map(({ id, name }) => [id, name]), [
-    ['ember', 'VODKA'], ['obsidian', 'Obsidian'], ['paper', 'Paper'],
+    ['coast', 'Coast'], ['ember', 'Ember'], ['obsidian', 'Obsidian'], ['paper', 'Paper'],
     ['vice', 'Vice'], ['ocean', 'Ocean'], ['leonida', 'Leonida'],
   ])
   for (const { id, tokens, scheme } of PALETTE_PRESETS) {
@@ -84,21 +84,31 @@ test('theme defaults keep descriptions and warnings readable on their actual sur
   }
 })
 
-test('both support links use opaque official brand ink on readable resting and hover backgrounds', () => {
-  const shell = css('shell.css')
-  const link = shell.split('\n.rail-link {')[1].split('}')[0]
-  assert.match(link, /color: var\(--link-fg\);/)
-  for (const selector of ['.rail-link', '.rail-link.kofi']) {
-    const rules = shell.split('\n' + selector + ' {')[1].split('}')[0]
-    const fg = rules.split('--link-fg: ')[1].split(';')[0]
-    for (const key of ['--link-bg', '--link-hi']) {
-      const color = rules.split(key + ': ')[1].split(';')[0]
-      readable(selector + ' ' + key, rgb(fg), rgb(color))
-    }
+test('Coast is the default and the fallback for an unknown saved preset', () => {
+  assert.equal(detectActivePreset({ preset: 'from-a-newer-version', colors: {} }), 'coast')
+  assert.equal(getPreset('from-a-newer-version').id, 'coast')
+  // Without a theme attribute the page must already be Coast.
+  assert.match(css('theme.css'), /:root,\s*:root\[data-theme="coast"\] \{/)
+})
+
+test('window, page and startup screen share one colour, so nothing flashes before the splash', () => {
+  const { bg } = getPreset('coast').tokens
+  const window = JSON.parse(css('../src-tauri/tauri.conf.json')).app.windows[0]
+  assert.equal(window.backgroundColor, bg)
+  assert.match(css('../index.html'), /<html[^>]* data-theme="coast"/)
+  const splash = css('../public/boot-splash.css')
+  for (const selector of ['html, body', '.boot-splash']) {
+    const rules = splash.split(selector + ' {')[1].split('}')[0]
+    assert.ok(rules.includes(`background: var(--bg, ${bg});`), selector)
   }
-  for (const tag of ['strong', 'small']) {
-    const rules = shell.split('\n.rail-link-text ' + tag + ' {')[1].split('}')[0]
-    assert.doesNotMatch(rules, /opacity:|color:|text-overflow: ellipsis/)
+})
+
+test('side menu labels stay readable on its darker background in every theme', () => {
+  const [, light, dark] = css('coast.css').match(
+    /--menu: light-dark\(color-mix\(in srgb, var\(--bg\) (\d+)%, black\), color-mix\(in srgb, var\(--bg\) (\d+)%, black\)\);/)
+  for (const { id, tokens, scheme } of [...PALETTE_PRESETS, ...['zinc', 'chalk', 'ink'].map(getPreset)]) {
+    const menu = mix(rgb(tokens.bg), [0, 0, 0], (scheme === 'light' ? light : dark) / 100)
+    for (const text of ['fg', 'fg-muted']) readable(id + ' menu ' + text, rgb(tokens[text]), menu)
   }
 })
 

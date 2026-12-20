@@ -214,7 +214,7 @@ function defaultText(row: HTMLElement, key: string): string {
       : undefined
   if (typeof value === 'boolean') return switchLabels(key)[Number(value)]
   if (key === 'rememberWindowState') return t('On')
-  if (key === 'theme') return t('VODKA')
+  if (key === 'theme') return t('Coast')
   if (key === 'preset') return t('Balanced')
   if (row.querySelector('[data-slider]')) return formatSliderReadout(key, 'default').text
   if (row.querySelector('[data-title-switch]')) return t('Off')
@@ -354,6 +354,8 @@ export function rowShortcut(event: KeyboardEvent): boolean {
   if (target.closest('input:not([type=range],[type=checkbox]), textarea, [contenteditable], :popover-open'))
     return false
   const key = event.key
+  // Up and Down on the side menu change the section.
+  if (/^Arrow(Up|Down)$/.test(key) && target.closest('[aria-orientation=vertical]')) return false
   const rows = [...document.querySelectorAll<HTMLElement>('#settings-content .setting-row')].filter(
     (r) => r.getClientRects().length,
   )

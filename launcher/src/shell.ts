@@ -5,6 +5,7 @@ import { applyGraphicsPreset, resetExperimental, undoGraphicsPreset } from './gr
 import { clearTrimUndo, handleFitAction } from './vram-fit'
 import { setPlayWhenDone } from './preparation'
 import { checkForUpdates, dismissUpdate, drawUpdateUi, guardRepeat, positionUpdateMenu, showPreviousVersions, showUpdate, updateLocksClose } from './updates'
+import { calMark } from './cal-mark'
 import { icons, pathsReady } from './controls'
 import { flashCopied, renderNotice, setNotice, updateSyncPill } from './feedback'
 import { setLanguage, t } from './i18n'
@@ -103,7 +104,7 @@ function scheduleSplashDismiss(): void {
     return
   }
   if (splashStartedAt === null) return
-  // Dissolve as soon as Dawn's 483ms animation completes (no extra hold).
+  // Dissolve as soon as the 480ms sunrise completes (no extra hold).
   const remaining = Math.max(0, 490 - (performance.now() - splashStartedAt))
   window.setTimeout(dismissSplashNow, remaining)
 }
@@ -352,7 +353,7 @@ function drawPaletteDrawer(): void {
 
   if (resetBtn) {
     resetBtn.textContent = custom ? t('Reset Overrides') : t('Reset Default')
-    resetBtn.disabled = !custom && activePreset === 'ember'
+    resetBtn.disabled = !custom && activePreset === 'coast'
   }
 }
 
@@ -396,7 +397,7 @@ function applyTokenColorChange(tokenKey: string, hexValue: string, fromCoreAccen
   const resetBtn = el<HTMLButtonElement>('palette-reset-btn')
   if (resetBtn) {
     resetBtn.textContent = custom ? t('Reset Overrides') : t('Reset Default')
-    resetBtn.disabled = !custom && activePreset === 'ember'
+    resetBtn.disabled = !custom && activePreset === 'coast'
   }
 
   scheduleColorSave()
@@ -431,7 +432,7 @@ export function selectSub(label: string): void {
 }
 
 export function positionMarks(): void {
-  for (const mark of document.querySelectorAll<HTMLElement>('.slab, .ul')) {
+  for (const mark of document.querySelectorAll<HTMLElement>('.ul')) {
     const selected = mark.parentElement?.querySelector<HTMLElement>('[aria-selected=true]')
     mark.style.setProperty('--x', (selected ? selected.offsetLeft : 0) + 'px')
     mark.style.setProperty('--w', (selected ? selected.offsetWidth : 0) + 'px')
@@ -785,7 +786,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'palette-reset': {
       const activePreset = detectActivePreset(state.config.theme)
       const custom = hasCustomTokenOverrides(state.config.theme)
-      state.config.theme = custom ? buildThemeForPreset(activePreset) : buildThemeForPreset('ember')
+      state.config.theme = custom ? buildThemeForPreset(activePreset) : buildThemeForPreset('coast')
       applyThemeToDocument(state.config.theme)
       drawPaletteDrawer()
       updatePaletteTrigger()
@@ -947,29 +948,23 @@ async function syncWindowMaxState(): Promise<void> {
 
 let shellObserver: ResizeObserver | undefined
 
-function fitTopBar(): void {
-  const top = app.querySelector<HTMLElement>('.top')
-  const nav = top?.querySelector<HTMLElement>('.nav')
-  if (!top || !nav) return
-  // Measure only tab boxes. The animated slab and badge can extend beyond them.
-  const tabs = nav.querySelectorAll<HTMLElement>('.nv')
-  const overflows = () => {
-    const first = tabs[0].getBoundingClientRect()
-    const last = tabs[tabs.length - 1].getBoundingClientRect()
-    const span = Math.max(first.right, last.right) - Math.min(first.left, last.left)
-    const padding = parseFloat(getComputedStyle(nav).paddingInlineStart)
-    return span + 2 * padding > nav.getBoundingClientRect().width + 0.5
-  }
-  top.classList.remove('compact-links', 'icon-links')
-  if (!overflows()) return
-  top.classList.add('compact-links')
-  if (overflows()) top.classList.add('icon-links')
-}
-
 function fitShell(): void {
-  fitTopBar()
   positionMarks()
   positionUpdateMenu()
+}
+
+function sideMenu(): string {
+  return `<header class="side-menu" data-tauri-drag-region>
+        <div class="brand" data-tauri-drag-region>${calMark}<b data-tauri-drag-region>Cal</b></div>
+        <nav class="nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}" data-tauri-drag-region>
+          ${primary.map(id => `<button type="button" class="menu-item" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
+            aria-selected="${id === primaryTab()}">${pages[id].icon}<span>${tx(id)}</span>
+            ${id === 'System' ? '<span class="badge" id="nav-badge-system" aria-hidden="true" hidden></span>' : ''}
+          </button>`).join('')}
+        </nav>
+        <button type="button" class="menu-item" data-action="open-link" data-link="discord"
+          aria-label="${tx('Join the Cal server on Discord')}" title="${tx('Join the Cal server on Discord')}">${icons.discord}<span>${tx('Discord')}</span></button>
+      </header>`
 }
 
 function mountShell(): void {
@@ -977,9 +972,10 @@ function mountShell(): void {
   listenForClose()
   window.addEventListener('resize', fitShell)
   void document.fonts.ready.then(fitShell)
-  const brandMark = `<svg class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="588 545 360 363" width="30" height="30" aria-hidden="true" data-tauri-drag-region><g class="mark" fill="var(--accent, #ff7412)"><mask id="dawn-brand-cut" maskUnits="userSpaceOnUse" x="588" y="545" width="360" height="363"><rect x="588" y="545" width="360" height="363" fill="white"/><path fill="black" class="ink" d="M622 644Q615 621 636 621H690Q708 621 715 640L766 780L825 655Q852 585 916 612Q929 619 922 632Q858 618 835 671Q882 637 907 666Q868 655 814 716Q865 681 893 696Q853 696 798 766Q830 734 875 732L818 841Q807 861 790 861H749Q721 861 708 831Z"/></mask><path mask="url(#dawn-brand-cut)" d="M588 630Q588 545 673 545H863Q948 545 948 630V823Q948 908 863 908H673Q588 908 588 823Z"/></g></svg>`
   app.innerHTML = `
     <div class="app-frame" id="app-frame">
+      ${sideMenu()}
+      <div class="content">
       <div class="titlebar" data-tauri-drag-region>
         <div class="win-controls" role="group" aria-label="${tx('Window controls')}">
           <button type="button" class="win-btn" data-action="win-min" title="${tx('Minimize')}" aria-label="${tx('Minimize window')}">${icons.winMin}</button>
@@ -988,27 +984,6 @@ function mountShell(): void {
         </div>
       </div>
 
-      <header class="top" data-tauri-drag-region>
-        <div class="brand" data-tauri-drag-region>${brandMark}<b data-tauri-drag-region>VODKA</b></div>
-        <nav class="nav" role="tablist" aria-label="${tx('Primary views')}">
-          <span class="slab"></span>
-          ${primary.map(id => `<button class="nv" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
-            aria-selected="${id === primaryTab()}">${tx(id)}
-            ${id === 'System' ? '<span class="badge" id="nav-badge-system" aria-hidden="true" hidden></span>' : ''}
-          </button>`).join('')}
-        </nav>
-        <div class="grow" data-tauri-drag-region></div>
-        <div class="rail-links">
-          <button type="button" class="rail-link fluxer" data-action="open-link" data-link="fluxer" aria-label="${tx('Join Fluxer')}" title="${tx('Join the VODKA server on Fluxer')}">
-            <span class="rail-link-icon">${icons.fluxer}</span>
-            <span class="rail-link-text"><strong>${tx('Join Fluxer')}</strong><small>${tx('VODKA community')}</small></span>
-          </button>
-          <button type="button" class="rail-link kofi" data-action="open-link" data-link="kofi" aria-label="${tx('Support VODKA')}" title="${tx('Support VODKA on Ko-fi')}">
-            <span class="rail-link-icon">${icons.kofi}</span>
-            <span class="rail-link-text"><strong>${tx('Support VODKA')}</strong><small>${tx('Buy me a Ko-fi')}</small></span>
-          </button>
-        </div>
-      </header>
       <div id="section-tabs" class="tabs" hidden></div>
       <main class="canvas" id="canvas">
         <div class="canvas-inner">
@@ -1021,6 +996,7 @@ function mountShell(): void {
       </main>
 
       ${actionbar()}
+      </div>
       <div class="update-banner" id="update-progress" role="status" hidden></div>
     </div>
 
@@ -1055,7 +1031,7 @@ function mountShell(): void {
     if (entries.some(entry => entry.target !== menu)) fitShell()
     else positionUpdateMenu()
   })
-  shellObserver.observe(app.querySelector('.top')!)
+  shellObserver.observe(app.querySelector('.content')!)
   shellObserver.observe(menu)
   fitShell()
   for (const menu of app.querySelectorAll<HTMLElement>('.action-menu')) {

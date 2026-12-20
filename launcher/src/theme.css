@@ -23,6 +23,24 @@
  * ============================================================================ */
 
 :root,
+:root[data-theme="coast"] {
+  color-scheme: dark;
+  --bg: #0e1c1d;
+  --bg-elevated: #142829;
+  --surface: #1b3436;
+  --surface-hover: #24474a;
+  --border: #213a3c;
+  --border-strong: #3d5f61;
+  --fg: #f2ecdc;
+  --fg-muted: #a9bbb6;
+  --fg-subtle: #849b96;
+  --accent: #f0c75e;
+  --accent-fg: #1d1705;
+  --ok: #7ed9a0;
+  --warn: #ffb072;
+  --danger: #ff8f82;
+}
+
 :root[data-theme="ember"] {
   color-scheme: dark;
   --bg: #0c0b0a;

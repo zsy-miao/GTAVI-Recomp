@@ -197,6 +197,14 @@ fn log_payload_preserves_stream_and_adds_filter_fields() {
 }
 
 #[test]
+fn community_links_open_cal_discord_and_no_vodka_channel() {
+    assert!(crate::COMMUNITY_LINKS.contains(&("discord", "https://discord.gg/RTwXeccCqD")));
+    for name in ["fluxer", "kofi"] {
+        assert!(crate::COMMUNITY_LINKS.iter().all(|(link, _)| *link != name), "{name}");
+    }
+}
+
+#[test]
 fn safe_issue_form_is_allowlisted_and_contains_no_report_data() {
     assert!(crate::COMMUNITY_LINKS.contains(&("report-issue", ISSUE_URL)));
     let url = reqwest::Url::parse(ISSUE_URL).unwrap();

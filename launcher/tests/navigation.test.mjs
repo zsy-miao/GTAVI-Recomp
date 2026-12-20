@@ -164,3 +164,38 @@ test('Manage profiles opens Settings, focuses the selector and removes the bar w
   s.selectTab('Saves')
   assert.equal(s.pane.innerHTML, 'saves')
 })
+
+test('side menu lists the sections top to bottom, then one Discord link', () => {
+  const menu = statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'sideMenu')
+  const pages = Object.fromEntries(['Settings', 'Saves', 'Mods', 'System'].map(id => [id, { icon: `<svg data-icon="${id}"/>` }]))
+  const html = runInNewContext(launcherScript([...tabs.slice(0, 1), menu].map(node => node.getText()).join('\n') + '\nsideMenu()'), {
+    tx: String, pages, icons: { discord: '<svg/>' }, calMark: '<svg class="cal-mark"/>', primaryTab: () => 'Saves',
+  })
+  assert.match(html, /role="tablist" aria-orientation="vertical"/)
+  assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map(match => match[1]), ['Settings', 'Saves', 'Mods', 'System'])
+  assert.deepEqual([...html.matchAll(/aria-selected="true"[^>]*data-tab="(\w+)"|data-tab="(\w+)"[^>]*aria-selected="true"/g)]
+    .map(match => match[1] ?? match[2]), ['Saves'])
+  assert.deepEqual([...html.matchAll(/data-link="(\w+)"/g)].map(match => match[1]), ['discord'])
+  assert.ok(html.indexOf('cal-mark') < html.indexOf('data-tab=') && html.lastIndexOf('data-tab=') < html.indexOf('data-link='))
+})
+
+test('Up and Down on a side menu section never move the settings list instead', () => {
+  const handler = statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'rowShortcut')
+  const moved = []
+  const row = name => ({
+    getClientRects: () => [1], classList: { contains: () => name === 'first' },
+    focus: () => moved.push(name), scrollIntoView() {}, querySelector: () => null,
+  })
+  const app = {
+    document: { querySelectorAll: () => [row('first'), row('second')], querySelector: () => null, activeElement: null },
+    showRow() {},
+  }
+  runInNewContext(launcherScript(handler.getText().replace(/^export /, '')), app)
+  const press = (key, inside) => app.rowShortcut({
+    key, preventDefault() {}, target: { closest: selector => selector.includes(inside) ? {} : null, matches: () => true },
+  })
+  for (const key of ['ArrowUp', 'ArrowDown']) assert.equal(press(key, '[aria-orientation=vertical]'), false, key)
+  assert.deepEqual(moved, [])
+  assert.equal(press('ArrowDown', 'nothing'), true)
+  assert.deepEqual(moved, ['second'])
+})

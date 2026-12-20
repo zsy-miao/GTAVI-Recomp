@@ -1,0 +1,227 @@
+/* Coast: Cal's own layout, loaded last. VODKA's stylesheets stay as they are, so its changes still merge.
+ * A dark side menu, flat upright shapes, and only theme token colours, so every palette works. */
+:root {
+  --sk: 0deg;
+  --slab: var(--accent);
+  --menu-width: 176px;
+  --menu: light-dark(color-mix(in srgb, var(--bg) 95%, black), color-mix(in srgb, var(--bg) 72%, black));
+  --strip: 36px;
+  --inset: clamp(16px, 2.6vw, 48px);
+  --side: clamp(236px, 25vw, 340px);
+  /* Popovers sit in the window, not in the content column, so --gutter does not line up there. */
+  --window-gutter: max(var(--inset), calc((100vw - var(--menu-width) - var(--wide)) / 2));
+}
+
+/* ------------------------------------------------------------------ frame */
+.app-frame {
+  flex-direction: row;
+}
+.content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Empty strip: it drags the window and keeps the page clear of the window controls. */
+.app-frame .titlebar {
+  position: static;
+  flex: none;
+  height: var(--strip);
+}
+
+/* -------------------------------------------------------------- side menu */
+.side-menu {
+  flex: none;
+  width: var(--menu-width);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 18px 10px 12px;
+  background: var(--menu);
+}
+.side-menu .brand {
+  gap: 11px;
+  margin: 0;
+  padding-inline: 8px;
+  direction: inherit;
+}
+.cal-mark {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+}
+.side-menu .brand b {
+  font: 700 23px/32px Archivo, "Segoe UI", system-ui, sans-serif;
+  font-stretch: 100%;
+  letter-spacing: 0;
+}
+.side-menu .nav {
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+.menu-item {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--fg-muted);
+  font: 600 15px/1.3 var(--font-sans);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.menu-item svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.menu-item > span:not(.badge) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.menu-item:hover {
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  color: var(--fg);
+}
+.menu-item[aria-selected='true'] {
+  /* Light palettes put surface close to the page, so the row takes the raised white instead. */
+  background: light-dark(var(--bg-elevated), var(--surface));
+  color: var(--fg);
+}
+.menu-item[aria-selected='true'] svg {
+  color: var(--accent);
+}
+/* The menu scrolls in very short windows, which would clip an outer ring. */
+.app-frame .menu-item:focus-visible {
+  outline-offset: -2px;
+}
+.menu-item .badge {
+  position: static;
+  flex: none;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------- flat controls */
+.btn.primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.look span,
+.look canvas,
+#row-console .seg-btn > *,
+.fact-mark svg,
+#topbar-launch > * {
+  transform: none;
+}
+#launch-more svg {
+  transform: rotate(180deg);
+}
+/* The preset art is a piece of VODKA's logo. */
+.look canvas {
+  display: none;
+}
+.looks {
+  gap: 8px;
+  padding: 0;
+}
+.looks .look {
+  padding-inline: 16px;
+}
+.look span {
+  font: 700 17px/1.25 var(--font-sans);
+  font-stretch: 100%;
+  letter-spacing: 0;
+}
+#topbar-launch {
+  font: 700 19px/1 var(--font-sans);
+  font-stretch: 100%;
+  text-transform: none;
+}
+
+/* --------------------------------------------------------------- popovers */
+#settings-profile-bar:popover-open,
+:dir(rtl) #settings-profile-bar:popover-open {
+  inset-block: calc(var(--strip) + 50px) auto;
+  inset-inline: auto var(--window-gutter);
+}
+#launch-menu {
+  inset-inline-end: var(--window-gutter);
+}
+
+.app-frame #update-progress {
+  inset-inline: calc(var(--menu-width) + var(--inset)) var(--inset);
+}
+
+/* --------------------------------------------------------- small windows */
+@media (min-width: 861px) and (max-width: 1000px) {
+  #settings-content .picker {
+    width: 224px;
+  }
+}
+@media (max-width: 860px) {
+  :root {
+    --menu-width: 152px;
+  }
+  .side-menu {
+    padding-inline: 6px;
+  }
+  .menu-item {
+    gap: 8px;
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  .tab-track {
+    gap: 15px;
+  }
+  .tabs .tab-track button {
+    font-size: 14px;
+  }
+  /* The search box is its icon until it is used, which leaves the tabs their room. */
+  .tabs .search-wrap:not(:focus-within):has(.input:placeholder-shown) {
+    width: 38px;
+  }
+  .tabs .search-wrap:not(:focus-within) .input:placeholder-shown {
+    padding-inline: 38px 0;
+    cursor: pointer;
+  }
+}
+/* Only a small window at a large interface size is this narrow. */
+@media (max-width: 640px) {
+  :root {
+    --menu-width: 58px;
+  }
+  .menu-item {
+    position: relative;
+    justify-content: center;
+  }
+  .side-menu .brand {
+    padding-inline: 7px;
+  }
+  .side-menu .brand b,
+  .menu-item > span:not(.badge) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .menu-item .badge {
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-end: 2px;
+  }
+  #topbar-launch {
+    min-width: 0;
+  }
+}
