@@ -308,6 +308,7 @@
 }
 .home-launch-group {
   flex: none;
+  gap: 8px;
 }
 #home-launch {
   font: 800 15px/1 var(--font-sans);
@@ -315,6 +316,7 @@
   text-transform: uppercase;
   min-height: 44px;
   padding-inline: 26px;
+  border-radius: 10px;
   background: linear-gradient(90deg, #ff4fa3 0%, #7c8cff 52%, #38e8ff 100%);
   color: #090d14;
   border: 0;
@@ -322,6 +324,7 @@
 }
 #home-launch-more {
   min-height: 44px;
+  border-radius: 10px;
   background: var(--surface);
   color: var(--fg);
   border: 1px solid var(--border-strong);
