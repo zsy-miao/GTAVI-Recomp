@@ -1,16 +1,22 @@
-# VODKA
+# Cal
 
-**[💬 Join VODKA on Fluxer](https://fluxer.gg/KWtkSeP9)** · **[☕ Support on Ko-fi](https://ko-fi.com/skuza)**
+**[Join Cal on Discord](https://discord.gg/RTwXeccCqD)** · **[Support on Ko-fi](https://ko-fi.com/jcicada)**
 
-VODKA (by **skuza**) is a high-performance standalone Windows x64 fork of `larp`, an Xbox Series compatibility layer. It runs the title from a copy you supply and focuses on pushing rendered frame rates, VRAM stability, and effortless PC setup.
+Cal runs the Xbox Series version of Grand Theft Auto VI on Windows, using a copy you supply.
 
-**This repository and its release ZIP contain no original game files, game code, game assets, saves, caches, or proprietary SDK binaries.** Supply your own copy of the Xbox Series title. The project is independent of the game's developer and publisher. The layer uses replacement HLSL written by hand or adapted from the layer's own shader translation output. See `shaders/replace/README.md` in the source tree.
+> **Cal changed direction in December 2026.** It began as a PS5 project; that work is archived on the [`ps5-archive`](https://github.com/JamesCicada/Cal/tree/ps5-archive) branch (`ps5-final` tag).
+
+Cal is an independent fork of [VODKA](https://github.com/skuza-oss/vodka) by **skuza** (itself a fork of `larp`), licensed under GPL-3.0-or-later. It keeps VODKA's core runtime and cache compatibility so saves, mods, compiled shaders, and pipelines from VODKA can be reused, while adding Cal's own launcher and focusing on lower RAM and VRAM usage.
+
+**This repository and its builds contain no original game files, game code, game assets, saves, caches, or proprietary SDK binaries.** Supply your own copy of the Xbox Series title. The project is independent of the game's developer and publisher. The layer uses replacement HLSL written by hand or adapted from the layer's own shader translation output. See `shaders/replace/README.md` in the source tree.
+
+> **Testing status:** Currently tested on Windows 11 with an RTX 4060 8 GB. There are no official release downloads yet.
 
 ## Community & support
 
-- Chat, help and news: [VODKA on Fluxer](https://fluxer.gg/KWtkSeP9)
-- Support development: [Ko-fi](https://ko-fi.com/skuza)
-- Mirror (code and releases, used by the launcher when GitHub is down): [git.gtahub.st/skuza/vodka](https://git.gtahub.st/skuza/vodka)
+- Chat, help and updates: [Cal on Discord](https://discord.gg/RTwXeccCqD)
+- Support development: [Ko-fi](https://ko-fi.com/jcicada)
+- Upstream foundation: [VODKA by skuza](https://github.com/skuza-oss/vodka)
 
 ## Requirements
 
