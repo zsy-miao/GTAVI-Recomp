@@ -35,7 +35,7 @@ html, body {
 
 /* The mark's colours, here and in the side menu. The fallbacks are Dusk. */
 .cal-sky { fill: var(--surface-hover, #232b47); }
-.cal-sun { fill: var(--accent, #ff784f); }
+.cal-sun { fill: var(--accent, #ff4fa3); }
 .cal-wave-far { fill: var(--border-strong, #3e4a75); }
 .cal-wave-near { fill: var(--fg-muted, #a8b0c9); }
 
