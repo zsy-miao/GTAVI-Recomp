@@ -490,7 +490,7 @@ function wireEvents(): void {
   )
 
   window.addEventListener('focus', () => {
-    if (state.tab === 'Mods') void refreshMods()
+    if (state.tab === 'Mods' || state.tab === 'Play') void refreshMods()
     void refreshSettings()
   })
 

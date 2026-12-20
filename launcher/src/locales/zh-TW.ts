@@ -2060,4 +2060,7 @@ export default {
   "Mods are off": "模組已關閉",
   "Add a mod": "新增模組",
   "Open mods folder": "開啟模組資料夾",
+  "Home": "首頁",
+  "This PC": "這台電腦",
+  "{0} enabled": "已啟用 {0} 個",
 } satisfies Record<string, string>

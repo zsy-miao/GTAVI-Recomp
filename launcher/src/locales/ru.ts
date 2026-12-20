@@ -2073,4 +2073,7 @@ export default {
   "Mods are off": "Моды выключены",
   "Add a mod": "Добавить мод",
   "Open mods folder": "Открыть папку модов",
+  "Home": "Главная",
+  "This PC": "Этот ПК",
+  "{0} enabled": "Включено: {0}",
 } satisfies Record<string, string>

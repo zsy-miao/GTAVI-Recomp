@@ -1987,4 +1987,7 @@ export default {
   "Mods are off": "MOD はオフです",
   "Add a mod": "MOD を追加",
   "Open mods folder": "MOD フォルダーを開く",
+  "Home": "ホーム",
+  "This PC": "この PC",
+  "{0} enabled": "{0} 件有効",
 } satisfies Record<string, string>

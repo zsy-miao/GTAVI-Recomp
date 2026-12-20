@@ -1,29 +1,23 @@
 import { backendText } from '../backend-text'
-import { defaultUpscalerMode, icons, outputSize } from '../controls'
+import { icons } from '../controls'
 import { updateFrameMetrics } from '../frameMetrics'
-import { activeConsoleProfile } from '../graphics-presets'
-import { getLanguage, listSeparator, t } from '../i18n'
+import { getLanguage, t } from '../i18n'
 import {
-  compactGpuName,
-  displayChoice,
   el,
-  formatBytes,
   formatDuration,
-  formatChoiceLabel,
-  isNvidiaGpu,
   replaceContent,
   selectedRuntimes,
-  settingValue,
   tx,
 } from '../render'
-import { playWhenDone, shadersReady } from '../preparation'
+import { shadersReady } from '../preparation'
 import { ShaderStats } from '../shaderStats'
 import { state } from '../state'
 import { type LogLine, type ProcessKind } from '../types'
 import { esc } from '../ui'
 import { type Page, views } from '../views'
-import { consoleField } from './settings/presets'
-import { firstRunPlayHint, firstRunReady, firstRunSubtitle, renderFirstRunSetup, showFirstRun, updateFirstRunActions } from './first-run'
+import { graphicsSummary, homePage, isPlaying, playHeading } from './home'
+import { refreshMods } from './mods'
+import { renderFirstRunSetup, showFirstRun, updateFirstRunActions } from './first-run'
 
 function resetLiveMetrics(kind: ProcessKind): void {
   state.telemetry = { startedAt: Date.now(), fps: null, frameMs: null }
@@ -118,26 +112,6 @@ function updateShaderDrawer(): void {
   }
 }
 
-function isPlaying(): boolean {
-  return !!state.process?.active && state.process.kind === 'play'
-}
-
-function playHeading(): [string, string] {
-  if (isPlaying()) return [t('Playing'), t('Changes here apply the next time you start the game. Press F10 in game to change settings now.')]
-  if (showFirstRun()) return [t('Set up VODKA'), firstRunSubtitle()]
-  if (state.process?.active && state.process.kind === 'shaders') {
-    return [t('Preparing shaders'), playWhenDone()
-      ? t('The game starts when preparation finishes.')
-      : t('You can change settings while shaders are prepared.')]
-  }
-  if (state.process?.crash) {
-    return [t('The game closed unexpectedly'), '']
-  }
-  const gpu = compactGpuName(state.hardware?.gpu)
-  const vram = state.hardware?.vramBytes
-  return [firstRunReady() ? t('Ready to play') : firstRunPlayHint(), vram ? t('{0} · {1} VRAM', gpu, formatBytes(vram)) : gpu]
-}
-
 function renderFactsBarInner(): string {
   const { recommended, pending, verified } = selectedRuntimes()
   const checked = state.runtimesChecked && !!recommended.length
@@ -178,19 +152,6 @@ function updateFactsBar(): void {
   }
 }
 
-export function graphicsSummary(): string {
-  const profile = activeConsoleProfile()
-  const up = settingValue('upscaler')
-  const provider = up === 'default' ? (isNvidiaGpu() ? 'dlss' : 'fsr') : up
-  const mode = displayChoice('upscaler_mode')
-  return [
-    t(consoleField.choices!.find(([id]) => id === profile)![1]),
-    provider === 'off' ? 'TAAU' :
-      formatChoiceLabel(provider) + ' ' + formatChoiceLabel(mode === 'default' ? defaultUpscalerMode(state.config.launch.console) : mode),
-    formatChoiceLabel(outputSize(state.config.launch.console, state.config.launch.resolution, state.hardware, state.config.launch.ultrawide)),
-  ].join(listSeparator())
-}
-
 function updateQuickGraphics(): void {
   if (state.tab === 'Settings') views.drawSettingsTabContent()
   views.updateChrome()
@@ -223,11 +184,16 @@ export function launchNotices(): string {
 }
 
 const playPage: Page = {
-  render: renderFirstRunSetup, restoreFocus: true, update: updateFirstRunActions,
+  render: () => showFirstRun() ? renderFirstRunSetup() : homePage.render(),
+  restoreFocus: true,
+  mounted: () => { if (!showFirstRun() && !state.mods) void refreshMods() },
+  update: () => showFirstRun() ? updateFirstRunActions() : homePage.update?.(),
 }
 
 export {
+  graphicsSummary,
   ingestLogMetrics,
+  isPlaying,
   playPage,
   resetLiveMetrics,
   updateFactsBar,

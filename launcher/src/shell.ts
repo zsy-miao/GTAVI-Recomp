@@ -69,10 +69,10 @@ import { invoke, isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 
 const pages: Record<Tab, { label: string; icon: string; page: Page }> = {
-  Play: { label: 'Play', icon: icons.play, page: playPage },
+  Play: { label: 'Home', icon: icons.play, page: playPage },
   Settings: { label: 'Settings', icon: icons.settings, page: settingsPage },
-  Saves: { label: 'Saves', icon: icons.folder, page: savesPage },
   Mods: { label: 'Mods', icon: icons.mods, page: modsPage },
+  Saves: { label: 'Saves', icon: icons.folder, page: savesPage },
   System: { label: 'System', icon: icons.setup, page: systemPage },
   Logs: { label: 'Logs', icon: icons.console, page: logsPage },
 }
@@ -403,13 +403,13 @@ function applyTokenColorChange(tokenKey: string, hexValue: string, fromCoreAccen
   scheduleColorSave()
 }
 
-const primary: Tab[] = ['Settings', 'Saves', 'Mods', 'System']
+const primary: Tab[] = ['Play', 'Settings', 'Mods', 'Saves', 'System']
 const subTabs: Partial<Record<Tab, string[]>> = {
   System: ['Health', 'Runtimes', 'Logs'],
 }
 
 function primaryTab(): Tab {
-  return state.tab === 'Logs' ? 'System' : state.tab === 'Play' ? 'Settings' : state.tab
+  return state.tab === 'Logs' ? 'System' : state.tab
 }
 
 function sectionTabs(): string {
@@ -482,7 +482,7 @@ function updateHints(): void {
 
 export function navigate(event: KeyboardEvent): boolean {
   if (event.isComposing || event.altKey || state.editingProfile) return false
-  if (event.ctrlKey && /^[1-4]$/.test(event.key)) {
+  if (event.ctrlKey && /^[1-5]$/.test(event.key)) {
     selectTab(primary[Number(event.key) - 1], true)
   } else if (!event.ctrlKey && !event.metaKey && !event.shiftKey && /^[qe]$/i.test(event.key) &&
       !(event.target as Element).closest('input:not([type=range],[type=checkbox]), textarea, select, [contenteditable], :popover-open')) {
@@ -499,7 +499,6 @@ function renderPane(): void {
   const canvas = el('canvas')
   const pane = el('pane')
   if (!canvas || !pane) return
-  if (state.tab === 'Play' && !state.firstRunPending) state.tab = 'Settings'
   canvas.dataset.screen = state.tab
   canvas.dataset.sub = state.subTab
   const sub = el('section-tabs')!
@@ -615,7 +614,7 @@ function normalizeTab(value: string): Tab {
 }
 
 function selectTab(destination: string, focus = false): void {
-  const next = destination === 'Play' && !state.firstRunPending ? 'Settings' : normalizeTab(destination)
+  const next = normalizeTab(destination)
   const sub = destination === 'Runtimes' ? 'Runtimes' : destination === 'Setup' ? 'Health'
     : next === state.tab ? state.subTab : next === 'Logs' ? 'Logs' : subTabs[next]?.[0] ?? ''
   if (state.tab !== next || sub !== state.subTab) {
@@ -632,7 +631,7 @@ function selectTab(destination: string, focus = false): void {
       if (!state.runtimeBusy && !state.runtimeAuto?.active) void refreshRuntimes()
     }
     if (state.tab === 'Saves') void refreshSaveSources()
-    if (state.tab === 'Mods') void refreshMods()
+    if (state.tab === 'Mods' || (state.tab === 'Play' && !state.mods)) void refreshMods()
   }
   if (focus) el('tab-' + primaryTab())?.focus()
   if (destination === 'Runtimes' && focus) el('runtime-section')?.scrollIntoView({ block: 'start' })
@@ -765,7 +764,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
         const row = (id && el('progress-' + id)?.closest('.runtime-row')) || el('runtime-section')
         row?.scrollIntoView({ block: 'center' })
       } else if (state.process?.active || state.process?.failed) selectTab('Logs')
-      else selectTab(state.firstRunPending ? 'Play' : 'Settings')
+      else selectTab('Play')
       break
     case 'open-palette':
       setPaletteOpen(!state.paletteOpen)
@@ -958,7 +957,7 @@ function sideMenu(): string {
         <div class="brand" data-tauri-drag-region>${calMark}<b data-tauri-drag-region>Cal</b></div>
         <nav class="nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}" data-tauri-drag-region>
           ${primary.map(id => `<button type="button" class="menu-item" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
-            aria-selected="${id === primaryTab()}">${pages[id].icon}<span>${tx(id)}</span>
+            aria-selected="${id === primaryTab()}">${pages[id].icon}<span>${tx(pages[id].label)}</span>
             ${id === 'System' ? '<span class="badge" id="nav-badge-system" aria-hidden="true" hidden></span>' : ''}
           </button>`).join('')}
         </nav>
@@ -1035,12 +1034,27 @@ function mountShell(): void {
   shellObserver.observe(menu)
   fitShell()
   for (const menu of app.querySelectorAll<HTMLElement>('.action-menu')) {
+    if (menu.id === 'launch-menu') {
+      menu.addEventListener('beforetoggle', () => {
+        const homeMore = el('home-launch-more')
+        if (homeMore && !homeMore.closest('.launch-group')?.hasAttribute('hidden')) {
+          const rect = homeMore.getBoundingClientRect()
+          menu.style.bottom = 'auto'
+          menu.style.top = `${Math.round(rect.bottom + 6)}px`
+        } else {
+          menu.style.top = ''
+          menu.style.bottom = ''
+        }
+      })
+    }
     menu.onclick = event => {
       const button = (event.target as Element).closest('button')
       if (button && button.id !== 'menu-check') {
         menu.hidePopover()
         if (button.id === 'prepare-play' && event.detail === 0) requestPlayAfterFocus()
-        el(menu.id === 'update-menu' ? 'rail-update-btn' : 'launch-more')?.focus({ preventScroll: true })
+        const fallbackMore = el('home-launch-more')?.offsetParent ? el('home-launch-more') : el('launch-more')
+        el(menu.id === 'update-menu' ? 'rail-update-btn' : '')?.focus({ preventScroll: true })
+        if (menu.id !== 'update-menu') fallbackMore?.focus({ preventScroll: true })
       }
     }
   }

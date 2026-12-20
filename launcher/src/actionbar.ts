@@ -104,15 +104,27 @@ function updateActionbar(): void {
   const label = active
     ? state.stopping ? (playing ? t('Stopping…') : t('Canceling…')) : playing ? t('Stop game') : t('Cancel')
     : joining ? t('Play now') : state.starting ? t('Starting…') : t('Play')
-  main.innerHTML = `${active ? icons.stop : icons.play}<span>${esc(label)}</span>`
-  main.classList.toggle('is-running', active)
-  main.disabled = !!state.stopping || (active ? !!state.starting : !!blocked || !firstRunReady())
-  main.title = !active && !firstRunReady() ? firstRunPlayHint() : ''
+  const disabled = !!state.stopping || (active ? !!state.starting : !!blocked || !firstRunReady())
+  const title = !active && !firstRunReady() ? firstRunPlayHint() : ''
 
-  const more = el<HTMLButtonElement>('launch-more')!
-  more.hidden = active
-  more.disabled = blocked
-  more.classList.toggle('primary', !main.disabled)
+  const footerGroup = main.closest?.<HTMLElement>('.launch-group')
+  if (footerGroup) footerGroup.hidden = state.tab === 'Play' && !(!state.ready || state.firstRunPending)
+
+  for (const [buttonId, moreId] of [['topbar-launch', 'launch-more'], ['home-launch', 'home-launch-more']] as const) {
+    const btn = el<HTMLButtonElement>(buttonId)
+    if (!btn) continue
+    btn.innerHTML = `${active ? icons.stop : icons.play}<span>${esc(label)}</span>`
+    btn.classList.toggle('is-running', active)
+    btn.disabled = disabled
+    btn.title = title
+    const more = el<HTMLButtonElement>(moreId)
+    if (more) {
+      more.hidden = active
+      more.disabled = blocked
+      more.classList.toggle('primary', !disabled)
+    }
+  }
+
   if (active) el('launch-menu')?.hidePopover()
   const now = el('launch-now')
   if (now) now.textContent = joining ? t('Play now') : shadersReady() ? t('Play') : t('Play now (may stutter)')
@@ -125,7 +137,7 @@ function updateActionbar(): void {
   // The launcher can receive the first process event before or after start returns.
   if (focusAfterStart && preparing && !after.disabled) {
     focusAfterStart = false
-    if (document.activeElement === document.body || document.activeElement === more) after.focus()
+    if (document.activeElement === document.body || document.activeElement === el('launch-more') || document.activeElement === el('home-launch-more')) after.focus()
   } else if (!state.starting && !playWhenDone()) {
     focusAfterStart = false
   }

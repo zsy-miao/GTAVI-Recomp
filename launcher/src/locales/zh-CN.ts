@@ -2020,4 +2020,7 @@ export default {
   "Mods are off": "模组已关闭",
   "Add a mod": "添加模组",
   "Open mods folder": "打开模组文件夹",
+  "Home": "主页",
+  "This PC": "此电脑",
+  "{0} enabled": "已启用 {0} 个",
 } satisfies Record<string, string>

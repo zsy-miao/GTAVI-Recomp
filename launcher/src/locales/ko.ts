@@ -2035,4 +2035,7 @@ export default {
   "Mods are off": "모드가 꺼져 있습니다",
   "Add a mod": "모드 추가",
   "Open mods folder": "모드 폴더 열기",
+  "Home": "홈",
+  "This PC": "이 PC",
+  "{0} enabled": "{0}개 사용 중",
 } satisfies Record<string, string>

@@ -65,7 +65,7 @@ function fixture() {
   state.badge = {}
   state.tabSystem = { ...original('tab-System'), setAttribute(k, v) { this[k] = v }, removeAttribute(k) { delete this[k] } }
   state.el = id => id === 'nav-badge-system' ? state.badge : id === 'tab-System' ? state.tabSystem : original(id)
-  assert.deepEqual([...ids], ['Play', 'Settings', 'Saves', 'Mods', 'System', 'Logs'])
+  assert.deepEqual([...ids], ['Play', 'Settings', 'Mods', 'Saves', 'System', 'Logs'])
   for (const id of ids) assert.equal(state.normalizeTab(id), id)
   return state
 }
@@ -167,12 +167,13 @@ test('Manage profiles opens Settings, focuses the selector and removes the bar w
 
 test('side menu lists the sections top to bottom, then one Discord link', () => {
   const menu = statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'sideMenu')
-  const pages = Object.fromEntries(['Settings', 'Saves', 'Mods', 'System'].map(id => [id, { icon: `<svg data-icon="${id}"/>` }]))
+  const pages = Object.fromEntries(['Play', 'Settings', 'Mods', 'Saves', 'System'].map(id => [id, { label: id === 'Play' ? 'Home' : id, icon: `<svg data-icon="${id}"/>` }]))
   const html = runInNewContext(launcherScript([...tabs.slice(0, 1), menu].map(node => node.getText()).join('\n') + '\nsideMenu()'), {
     tx: String, pages, icons: { discord: '<svg/>' }, calMark: '<svg class="cal-mark"/>', primaryTab: () => 'Saves',
   })
   assert.match(html, /role="tablist" aria-orientation="vertical"/)
-  assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map(match => match[1]), ['Settings', 'Saves', 'Mods', 'System'])
+  assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map(match => match[1]), ['Play', 'Settings', 'Mods', 'Saves', 'System'])
+  assert.match(html, /id="tab-Play"[^>]*>.*<span>Home<\/span>/)
   assert.deepEqual([...html.matchAll(/aria-selected="true"[^>]*data-tab="(\w+)"|data-tab="(\w+)"[^>]*aria-selected="true"/g)]
     .map(match => match[1] ?? match[2]), ['Saves'])
   assert.deepEqual([...html.matchAll(/data-link="(\w+)"/g)].map(match => match[1]), ['discord'])

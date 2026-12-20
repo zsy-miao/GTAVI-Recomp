@@ -1831,4 +1831,7 @@ export default {
   "Mods are off": "Modlar kapalı",
   "Add a mod": "Mod ekle",
   "Open mods folder": "Mod klasörünü aç",
+  "Home": "Ana Sayfa",
+  "This PC": "Bu Bilgisayar",
+  "{0} enabled": "{0} etkin",
 } satisfies Record<string, string>

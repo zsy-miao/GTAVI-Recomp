@@ -2060,4 +2060,7 @@ export default {
   "Mods are off": "Les mods sont désactivés",
   "Add a mod": "Ajouter un mod",
   "Open mods folder": "Ouvrir le dossier des mods",
+  "Home": "Accueil",
+  "This PC": "Ce PC",
+  "{0} enabled": "{0} activés",
 } satisfies Record<string, string>

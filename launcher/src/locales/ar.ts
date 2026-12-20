@@ -1831,4 +1831,7 @@ export default {
   "Mods are off": "التعديلات متوقفة",
   "Add a mod": "إضافة تعديل",
   "Open mods folder": "فتح مجلد التعديلات",
+  "Home": "الرئيسية",
+  "This PC": "هذا الكمبيوتر",
+  "{0} enabled": "{0} مفعّل",
 } satisfies Record<string, string>
