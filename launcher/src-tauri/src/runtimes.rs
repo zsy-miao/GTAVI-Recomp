@@ -494,6 +494,23 @@ fn status(root: &Path, package: &Package) -> Status {
     }
 }
 
+pub(crate) fn known_runtime_members() -> Vec<(PathBuf, &'static str)> {
+    PACKAGES
+        .iter()
+        .filter(|p| crate::platform::runtime_allowed(p.id))
+        .flat_map(|p| {
+            p.members.iter().map(move |m| {
+                let rel = if p.folder.is_empty() {
+                    PathBuf::from(m.name)
+                } else {
+                    PathBuf::from(p.folder).join(m.name)
+                };
+                (rel, m.sha256)
+            })
+        })
+        .collect()
+}
+
 pub fn list(root: Option<&Path>) -> Vec<Status> {
     PACKAGES
         .iter()

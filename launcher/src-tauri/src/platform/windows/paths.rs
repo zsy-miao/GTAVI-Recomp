@@ -87,11 +87,23 @@ pub(crate) fn existing_subdir(dir: &Path, name: &str) -> Option<PathBuf> {
 }
 
 pub(crate) fn save_candidates() -> Vec<(PathBuf, String)> {
+    let local = env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    let roaming = env::var_os("APPDATA").map(PathBuf::from);
+    save_candidates_in(local.as_deref(), roaming.as_deref())
+}
+
+pub(crate) fn save_candidates_in(
+    local: Option<&Path>,
+    roaming: Option<&Path>,
+) -> Vec<(PathBuf, String)> {
     use std::fs;
     let mut candidates: Vec<(PathBuf, String)> = Vec::new();
-    if let Some(local) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) {
+    for base in [roaming, local].into_iter().flatten() {
+        candidates.push((base.join("app.skuza.vodka").join("data"), "VODKA".into()));
+    }
+    if let Some(local) = local {
         candidates.push((local.join("larp").join("data"), "LarpCity (AppData)".into()));
-        for entry in fs::read_dir(&local).into_iter().flatten().flatten() {
+        for entry in fs::read_dir(local).into_iter().flatten().flatten() {
             let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
             if !(name.contains("larp") || name.contains("americas") || name.contains("gta")) {
                 continue;

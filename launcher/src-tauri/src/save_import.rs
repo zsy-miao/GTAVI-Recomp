@@ -612,7 +612,7 @@ fn import_with_staging_hook(
     })
 }
 
-fn import(
+pub(crate) fn import(
     source: &Path,
     data_dir: &Path,
     confirmed: Option<&ImportPreview>,

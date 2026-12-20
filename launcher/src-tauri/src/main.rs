@@ -19,6 +19,7 @@ mod save_import;
 mod settings;
 mod shortcut;
 mod updater;
+mod vodka_move;
 mod window_state;
 
 #[cfg(test)]
@@ -1048,6 +1049,9 @@ fn main() {
             save_import::commands::preview_save_import,
             save_import::commands::import_save_slots,
             save_import::commands::open_saves_folder,
+            vodka_move::find_vodka,
+            vodka_move::move_from_vodka,
+            vodka_move::cancel_vodka_move,
         ])
         .run(tauri::generate_context!())
         .expect("VODKA Launcher failed to start");
