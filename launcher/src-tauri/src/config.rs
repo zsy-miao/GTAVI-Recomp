@@ -347,6 +347,10 @@ impl Config {
                     config.launch.game_language = "auto".into();
                     dirty = true;
                 }
+                if config.theme.preset == "coast" {
+                    config.theme.preset = "dusk".into();
+                    dirty = true;
+                }
                 if config.migrate_profiles() || dirty {
                     let _ = config.save(base);
                 }
@@ -439,7 +443,7 @@ impl Config {
         ensure!(
             matches!(
                 self.theme.preset.as_str(),
-                "dusk" | "ember" | "obsidian" | "paper" | "vice" | "ocean" | "leonida" | "zinc" | "chalk"
+                "dusk" | "coast" | "ember" | "obsidian" | "paper" | "vice" | "ocean" | "leonida" | "zinc" | "chalk"
             ),
             "Unknown theme"
         );
