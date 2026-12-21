@@ -36,7 +36,7 @@ pub struct Paths {
     pub cache_dir: PathBuf,
     pub bindings: PathBuf,
     pub shader_replace: PathBuf,
-    /// Extra mods folder (`LARP_MODS_DIR`), searched before `mods` beside vodka.exe.
+    /// Extra mods folder (`LARP_MODS_DIR`), searched before `mods` beside cal.exe.
     pub mods_dir: PathBuf,
 }
 
@@ -515,6 +515,10 @@ impl Config {
                     dirty |= Self::repair_launch_options(&mut profile.launch, name);
                 }
                 let migrated = config.migrate_profiles();
+                if config.theme.preset == "coast" {
+                    config.theme.preset = "dusk".into();
+                    dirty = true;
+                }
                 if !theme_preset_supported(&config.theme.preset) {
                     let fallback = Theme::default().preset;
                     eprintln!(
@@ -522,10 +526,6 @@ impl Config {
                         config.theme.preset, fallback
                     );
                     config.theme.preset = fallback;
-                    dirty = true;
-                }
-                if config.theme.preset == "coast" {
-                    config.theme.preset = "dusk".into();
                     dirty = true;
                 }
                 let colors = config.theme.colors.len();
@@ -640,7 +640,7 @@ fn resolution_supported(value: &str) -> bool {
 fn theme_preset_supported(value: &str) -> bool {
     matches!(
         value,
-        "ember" | "obsidian" | "paper" | "vice" | "ocean" | "leonida" | "zinc" | "chalk"
+        "dusk" | "coast" | "ember" | "obsidian" | "paper" | "vice" | "ocean" | "leonida" | "zinc" | "chalk"
     )
 }
 
@@ -718,7 +718,8 @@ fn check_runner_names(path: &Path, resolved: Option<&Path>) -> Result<()> {
                 "Check the VODKA core in Settings → Launcher → Folders."
             );
             ensure!(
-                !name.eq_ignore_ascii_case("vodka-launcher.exe")
+                !name.eq_ignore_ascii_case("cal-launcher.exe")
+                    && !name.eq_ignore_ascii_case("vodka-launcher.exe")
                     && !name.eq_ignore_ascii_case("larp-launcher.exe"),
                 LAUNCHER
             );
@@ -801,11 +802,11 @@ fn migrate_core_for_build(paths: &mut Paths, beside: Option<&Path>, build: &str)
         .larp_exe
         .file_name()
         .and_then(|n| n.to_str())
-        .is_some_and(|n| n.eq_ignore_ascii_case("larp.exe"));
+        .is_some_and(|n| n.eq_ignore_ascii_case("larp.exe") || n.eq_ignore_ascii_case("vodka.exe"));
     if is_legacy_name
         && let Some(parent) = paths.larp_exe.parent()
     {
-        let sibling = parent.join("vodka.exe");
+        let sibling = parent.join("cal.exe");
         if replacement(&sibling) {
             paths.larp_exe = sibling;
             return true;
@@ -814,7 +815,7 @@ fn migrate_core_for_build(paths: &mut Paths, beside: Option<&Path>, build: &str)
     if (paths.larp_exe.as_os_str().is_empty() || !paths.larp_exe.is_file())
         && let Some(dir) = beside
     {
-        let beside_vodka = dir.join("vodka.exe");
+        let beside_vodka = dir.join("cal.exe");
         if replacement(&beside_vodka) {
             paths.larp_exe = beside_vodka;
             return true;
@@ -885,7 +886,7 @@ mod tests {
         assert!(check_runner_names(game, Some(alias)).is_err());
         assert!(check_runner_names(alias, Some(launcher)).is_err());
         assert!(check_runner_names(launcher, None).is_err());
-        assert!(check_runner_names(alias, Some(Path::new("vodka.exe"))).is_ok());
+        assert!(check_runner_names(alias, Some(Path::new("cal.exe"))).is_ok());
     }
 
     #[test]
@@ -1048,7 +1049,7 @@ mod tests {
     #[test]
     fn release_migration_never_persists_an_unverified_replacement() {
         let dir = tempfile::tempdir().unwrap();
-        let bundled = dir.path().join("vodka.exe");
+        let bundled = dir.path().join("cal.exe");
         let current = "926b76cb0a93-20261215054955";
         for name in ["missing.exe", "larp.exe"] {
             let original = dir.path().join(name);
@@ -1085,7 +1086,7 @@ mod tests {
         assert_eq!(loaded.launch.mip_bias, None);
         assert_eq!(loaded.launch.card_budget, None);
         assert_eq!(loaded.launch.dstorage_cache_gb, None);
-        assert_eq!(loaded.theme.preset, "ember");
+        assert_eq!(loaded.theme.preset, "dusk");
         assert_eq!(loaded.theme.colors.len(), 1);
         assert_eq!(loaded.theme.colors["bg"], "#123abc");
         assert!(loaded.launch.rain_fix);
@@ -1145,7 +1146,7 @@ mod tests {
     fn migrates_legacy_larp_exe_to_vodka_exe() {
         let dir = tempfile::tempdir().unwrap();
         let legacy = dir.path().join("larp.exe");
-        let vodka = dir.path().join("vodka.exe");
+        let vodka = dir.path().join("cal.exe");
         fs::write(&legacy, b"old").unwrap();
         fs::write(&vodka, format!("MZ\0VODKA-BUILD-ID:{};", env!("VODKA_BUILD_ID"))).unwrap();
         let mut paths = Paths {

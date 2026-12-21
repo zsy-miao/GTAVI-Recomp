@@ -199,9 +199,8 @@ fn log_payload_preserves_stream_and_adds_filter_fields() {
 #[test]
 fn community_links_open_cal_discord_and_no_vodka_channel() {
     assert!(crate::COMMUNITY_LINKS.contains(&("discord", "https://discord.gg/RTwXeccCqD")));
-    for name in ["fluxer", "kofi"] {
-        assert!(crate::COMMUNITY_LINKS.iter().all(|(link, _)| *link != name), "{name}");
-    }
+    assert!(crate::COMMUNITY_LINKS.contains(&("kofi", "https://ko-fi.com/jcicada")));
+    assert!(crate::COMMUNITY_LINKS.iter().all(|(link, _)| *link != "fluxer"), "fluxer");
 }
 
 #[test]
@@ -229,7 +228,7 @@ fn report_uses_validated_settings_and_verified_release_stamp_without_running_it(
     paths.data_dir = base.join("data");
     paths.cache_dir = base.join("cache");
     paths.game_dir = base.join("game");
-    paths.larp_exe = base.join("vodka.exe");
+    paths.larp_exe = base.join("cal.exe");
     config.launch.mfg_unlocker = base.join("private-dll-name.dll");
     let settings = settings::path(&paths.data_dir);
     fs::create_dir_all(settings.parent().unwrap()).unwrap();
@@ -384,7 +383,7 @@ fn a_report_keeps_the_failed_attempt_and_its_choices_apart_from_later_ones() {
     let base = temp.path();
     let mut config = Config::default();
     config.paths.data_dir = base.join("data");
-    config.paths.larp_exe = base.join("vodka.exe");
+    config.paths.larp_exe = base.join("cal.exe");
     config.launch.mfg_unlocker = base.join("private-dll-name.dll");
     let mut history = History::default();
 
@@ -426,7 +425,7 @@ fn a_report_keeps_the_failed_attempt_and_its_choices_apart_from_later_ones() {
 
     // The folders change before the copy. The launch choices are B's.
     config.paths.data_dir = base.join("other-data");
-    config.paths.larp_exe = base.join("moved").join("vodka.exe");
+    config.paths.larp_exe = base.join("moved").join("cal.exe");
     let text = report(&config, base, &history, 100, &hardware_fixture());
 
     let latest = text.find("Latest attempt: #2 Play, started ").unwrap();

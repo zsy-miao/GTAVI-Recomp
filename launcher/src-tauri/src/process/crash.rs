@@ -82,7 +82,7 @@ const SYSTEM: &str = "Review the PC checks in System.";
 const ACCESS: u32 = 0xc000_0005;
 const RTSS_CAUSE: &str = "RivaTuner Statistics Server (RTSS) hooked into DLSS Frame Generation and caused the crash.";
 const RTSS_STEPS: &[&str] = &[
-    "Close RTSS or set Application detection level to None for vodka.exe, then restart the game. MSI Afterburner can stay open without its overlay.",
+    "Close RTSS or set Application detection level to None for cal.exe, then restart the game. MSI Afterburner can stay open without its overlay.",
     "If the game still crashes, try disabling Frame Generation.",
 ];
 
@@ -315,7 +315,7 @@ mod tests {
     fn issue_2624_stderr() -> Vec<String> {
         let first = DRIVER_AV.replace("unhandled", "first-chance");
         let mut lines = vec![first.clone(), "  rax 0x0 rbx 0x444".into()];
-        let frames = ["nvwgf2umx.dll+0x460be7", "nvwgf2umx.dll+0x7c8bc7", "vodka.exe+0x5e6b71", "vodka.exe+0x5e5ab6"];
+        let frames = ["nvwgf2umx.dll+0x460be7", "nvwgf2umx.dll+0x7c8bc7", "cal.exe+0x5e6b71", "cal.exe+0x5e5ab6"];
         lines.extend(frames.iter().enumerate().map(|(i, f)| format!("  #{i:<2} {f}")));
         lines.push(DRIVER_AV.into());
         lines.push("  rax 0x0 rbx 0x444".into());
@@ -440,8 +440,8 @@ mod tests {
         let crash = classify(Some(FAST_FAIL as i32), &diagnostics, tail, &Default::default(), None, None);
         assert_eq!((crash.id, crash.exception_code, crash.faulting_module), ("panic", None, None));
         // On stderr a later fault replaces an earlier one of the same child.
-        let crash = card(FAST_FAIL, &[DRIVER_AV, "larp: unhandled exception 0xc0000409 at vodka.exe+0x10"], None);
-        assert_eq!((crash.exception_code, crash.faulting_module.as_deref()), (None, Some("vodka.exe")));
+        let crash = card(FAST_FAIL, &[DRIVER_AV, "larp: unhandled exception 0xc0000409 at cal.exe+0x10"], None);
+        assert_eq!((crash.exception_code, crash.faulting_module.as_deref()), (None, Some("cal.exe")));
     }
 
     #[test]
