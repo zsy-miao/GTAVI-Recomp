@@ -421,6 +421,11 @@ pub fn generated_each() -> u32 {
     GENERATED_EACH.load(Relaxed)
 }
 
+/// Whether frame generation is active or configured to activate on present.
+pub(crate) fn active_or_asked() -> bool {
+    generated_each() > 0 || asked() > 0
+}
+
 /// The generator that generates now.
 pub fn running() -> Option<Generator> {
     Generator::BOTH.into_iter().find(|g| g.index() as u32 + 1 == RUNNING.load(Relaxed))

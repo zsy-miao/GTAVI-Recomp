@@ -382,6 +382,32 @@ fn probe() -> &'static str {
     }
 }
 
+/// Matches `RESUME_BYTES` in `pipeline/make.rs` so startup re-trimming fires
+/// only while physical RAM is below the recovery headroom threshold (and not
+/// on commit-only pressure where trimming file-backed DXCache cannot help).
+const STARTUP_RETRIM_FLOOR_BYTES: u64 = 3 << 30;
+
+fn should_retrim_at_startup(headroom: Option<(u64, u64)>) -> bool {
+    physical_pressure(headroom, Some(STARTUP_RETRIM_FLOOR_BYTES))
+}
+
+fn trim_startup_views(
+    done: &mut Vec<CacheView>,
+    views: &[CacheView],
+    headroom: Option<(u64, u64)>,
+    trim: impl FnMut(&CacheView) -> u64,
+) -> (u64, bool, bool) {
+    done.retain(|view| views.contains(view));
+    let fresh: Vec<_> = views.iter().filter(|v| !done.contains(v)).collect();
+    // An early startup RAM-pressure look may have recorded the DXCache view in
+    // `done` before cached pipeline warmup finished loading; re-trim existing
+    // views under physical RAM pressure so warmup-faulted pages do not stay
+    // resident, while skipping the ~1 s walk under `DONE` on healthy startups.
+    let retrim = !done.is_empty() && should_retrim_at_startup(headroom);
+    let skipped = trim_views(done, &fresh, retrim, trim);
+    (skipped, !needs_probe(done), retrim)
+}
+
 pub(crate) fn warm_at_startup() {
     let started = Instant::now();
     let mut done = DONE.lock().unwrap_or_else(|e| e.into_inner());
@@ -394,14 +420,16 @@ pub(crate) fn warm_at_startup() {
         done = DONE.lock().unwrap_or_else(|e| e.into_inner());
         views = find();
     }
-    done.retain(|view| views.contains(view));
-    let fresh: Vec<_> = views.iter().filter(|v| !done.contains(v)).collect();
-    let skipped = trim_views(&mut done, &fresh, false, take_out);
-    let mapped = !needs_probe(&done);
+    let (skipped, mapped, retrim) = trim_startup_views(
+        &mut done,
+        &views,
+        crate::pipeline::avail_memory_headroom(),
+        take_out,
+    );
     WARM_MAPPED.store(mapped, Ordering::Relaxed);
     tracing::info!(
         forced, status, views = views.len(), mapped_mb = last_mapped_mb(), warm_mapped = mapped,
-        skipped, elapsed_ms = started.elapsed().as_millis(),
+        retrim, skipped, elapsed_ms = started.elapsed().as_millis(),
         "driver shader cache: startup warm-map"
     );
 }
@@ -886,6 +914,90 @@ mod tests {
         let next = first + BurstTimer::COOLDOWN;
         assert_eq!(timer.delay(next, PENDING.swap(false, Ordering::Acquire)), Some(Duration::ZERO));
         trim_views(&mut done, &[], take_retrim(None), |_| panic!("ordinary pass"));
+    }
+
+    #[test]
+    fn startup_retrim_gates_on_physical_ram_pressure() {
+        let existing = cache_view(16 << 30);
+        let new_fresh = cache_view(2 << 30);
+
+        // Pre-populated `done` + empty `fresh` under #4749-like physical pressure: re-trims once.
+        for headroom in [
+            Some((12715 << 20, 2142 << 20)),
+            Some((12715 << 20, 2500 << 20)),
+        ] {
+            let mut done = vec![existing.clone()];
+            let mut trimmed = Vec::new();
+            let (skipped, mapped, retrim) =
+                trim_startup_views(&mut done, std::slice::from_ref(&existing), headroom, |v| {
+                    trimmed.push(v.len);
+                    0
+                });
+            assert_eq!(skipped, 0);
+            assert!(mapped);
+            assert!(retrim, "headroom={headroom:?}");
+            assert_eq!(trimmed, [16 << 30]);
+            assert_eq!(done.len(), 1);
+        }
+
+        // Pre-populated `done` + empty `fresh` with healthy RAM, exact 3 GiB boundary,
+        // commit-only pressure, or missing sample: skips the ~1 s walk under `DONE`.
+        for headroom in [
+            Some((24 << 30, 12 << 30)),
+            Some((12 << 30, STARTUP_RETRIM_FLOOR_BYTES)),
+            Some((2 << 30, 2 << 30)),
+            None,
+        ] {
+            let mut done = vec![existing.clone()];
+            let mut trimmed = Vec::new();
+            let (skipped, mapped, retrim) =
+                trim_startup_views(&mut done, std::slice::from_ref(&existing), headroom, |v| {
+                    trimmed.push(v.len);
+                    0
+                });
+            assert_eq!(skipped, 0);
+            assert!(mapped);
+            assert!(!retrim, "headroom={headroom:?}");
+            assert!(trimmed.is_empty(), "headroom={headroom:?}");
+            assert_eq!(done.len(), 1);
+        }
+
+        // Empty `done` + `fresh` view on healthy RAM: trims fresh and inserts into `done`.
+        let mut done = Vec::new();
+        let mut trimmed = Vec::new();
+        let (skipped, mapped, retrim) = trim_startup_views(
+            &mut done,
+            std::slice::from_ref(&existing),
+            Some((24 << 30, 12 << 30)),
+            |v| {
+                trimmed.push(v.len);
+                0
+            },
+        );
+        assert_eq!(skipped, 0);
+        assert!(mapped);
+        assert!(!retrim);
+        assert_eq!(trimmed, [16 << 30]);
+        assert_eq!(done.len(), 1);
+
+        // Pre-populated `done` + new `fresh` view on healthy RAM: trims ONLY `fresh`.
+        let mut done = vec![existing.clone()];
+        let views = [existing, new_fresh];
+        let mut trimmed = Vec::new();
+        let (skipped, mapped, retrim) = trim_startup_views(
+            &mut done,
+            &views,
+            Some((24 << 30, 12 << 30)),
+            |v| {
+                trimmed.push(v.len);
+                0
+            },
+        );
+        assert_eq!(skipped, 0);
+        assert!(mapped);
+        assert!(!retrim);
+        assert_eq!(trimmed, [2 << 30]);
+        assert_eq!(done.len(), 2);
     }
 
     #[test]

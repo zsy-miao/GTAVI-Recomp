@@ -3573,7 +3573,12 @@ fn reap_evicted_held() {
 
 fn unmap_evict() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    crate::perf_flags::env_bool(&ON, "LARP_PLACED_UNMAP_EVICT", "evict placed textures on pager unmap")
+    *ON.get_or_init(|| {
+        let on = std::env::var("LARP_PLACED_UNMAP_EVICT")
+            .is_ok_and(|s| s.trim() == "1" || s.trim().eq_ignore_ascii_case("on"));
+        tracing::info!(on, "perf: evict placed textures on pager unmap (LARP_PLACED_UNMAP_EVICT)");
+        on
+    })
 }
 
 /// One release of a resource map. Declare before the pager guards so even

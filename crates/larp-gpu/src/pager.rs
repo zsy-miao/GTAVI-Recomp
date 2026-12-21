@@ -103,6 +103,9 @@ const MAX_ORDER: usize = 20;
 // kept-page bitmap, so warm and buddy ownership never overlap.
 /// Maximum committed bytes retained in the per-order warm LIFO pool under healthy commit headroom.
 const WARM_CAP_NORMAL: u64 = 512 << 20;
+/// Leaner default warm pool cap on <= 16 GiB physical RAM hosts so idle
+/// committed arena pages return ~320 MiB sooner without losing LIFO reuse.
+const WARM_CAP_TIGHT_RAM: u64 = 192 << 20;
 /// Reduced warm pool cap when system commit headroom drops below [`HEADROOM_LOW`].
 const WARM_CAP_LOW: u64 = 128 << 20;
 /// Warm pool cap when system commit headroom drops below [`HEADROOM_CRITICAL`].
@@ -135,12 +138,21 @@ fn warm_cap_for_headroom(headroom: Option<u64>) -> u64 {
     }
 }
 
+fn default_warm_cap(explicit_mb: Option<&str>, tight_ram: bool) -> u64 {
+    explicit_mb
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .map_or(if tight_ram { WARM_CAP_TIGHT_RAM } else { WARM_CAP_NORMAL }, |mb| {
+            mb.saturating_mul(1 << 20)
+        })
+}
+
 fn configured_warm_cap() -> u64 {
     static LIMIT: OnceLock<u64> = OnceLock::new();
     *LIMIT.get_or_init(|| {
-        std::env::var("LARP_ARENA_KEEP").ok()
-            .and_then(|v| v.trim().parse::<u64>().ok())
-            .map_or(WARM_CAP_NORMAL, |mb| mb.saturating_mul(1 << 20))
+        default_warm_cap(
+            std::env::var("LARP_ARENA_KEEP").ok().as_deref(),
+            crate::host::tight_physical_ram(),
+        )
     })
 }
 
@@ -2840,6 +2852,15 @@ mod tests {
     }
 
     #[test]
+    fn default_warm_cap_trims_on_16gb_hosts_unless_explicitly_overridden() {
+        assert_eq!(default_warm_cap(None, false), WARM_CAP_NORMAL);
+        assert_eq!(default_warm_cap(None, true), WARM_CAP_TIGHT_RAM);
+        assert_eq!(default_warm_cap(Some(""), true), WARM_CAP_TIGHT_RAM);
+        assert_eq!(default_warm_cap(Some(" 384 "), true), 384 << 20);
+        assert_eq!(default_warm_cap(Some("0"), false), 0);
+    }
+
+    #[test]
     fn warm_pool_reuses_lifo_within_order_and_evicts_oldest_globally() {
         let mut pool = WarmPool::default();
         assert_eq!(pool.bytes, 0);
@@ -3454,8 +3475,8 @@ mod tests {
         for address in [cpu, small, block] {
             cleanup(address);
         }
-        let rollback = std::env::var("LARP_PLACED_UNMAP_EVICT")
-            .is_ok_and(|s| s.trim() == "0" || s.trim().eq_ignore_ascii_case("off"));
+        let rollback = !std::env::var("LARP_PLACED_UNMAP_EVICT")
+            .is_ok_and(|s| s.trim() == "1" || s.trim().eq_ignore_ascii_case("on"));
         assert_eq!(kept, [true, rollback, rollback]);
         assert_eq!(after, before + u64::from(!rollback));
         if !rollback {
@@ -3479,8 +3500,8 @@ mod tests {
         let c = map_dest(&second) as u64;
         assert_eq!(b / PAGE as u64, c / PAGE as u64);
         let keep = [a, b, c].map(|address| texture_at(address, &DESC).unwrap());
-        let rollback = std::env::var("LARP_PLACED_UNMAP_EVICT")
-            .is_ok_and(|s| s.trim() == "0" || s.trim().eq_ignore_ascii_case("off"));
+        let rollback = !std::env::var("LARP_PLACED_UNMAP_EVICT")
+            .is_ok_and(|s| s.trim() == "1" || s.trim().eq_ignore_ascii_case("on"));
         unsafe { free_map(first.as_mut_ptr()) };
         assert_eq!(present(b), rollback);
         assert!(present(a) && present(c));

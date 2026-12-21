@@ -653,6 +653,7 @@ fn summary(level: u32, pool: u64, pool_budget: u64, refused: u64, f: Figures, in
         heaps_mb = mb(heaps),
         taken_mb = mb(taken),
         kept_mb = mb(crate::mips::kept_bytes()),
+        heaps_held_by_kept = crate::texheap::kept_summary(),
         moved,
         moved_mb = mb(moved_bytes),
         dropped,
@@ -831,7 +832,7 @@ fn placement_cap(budget: u64, upscaler: bool) -> u64 {
 /// Whether Ray Reconstruction or frame generation is on, so takes card
 /// memory of its own ([`placement_cap`]).
 fn upscaler_on() -> bool {
-    crate::rr::ready() || crate::dlssfg::generated_each() > 0
+    crate::rr::ready() || crate::dlssfg::active_or_asked() || crate::xefg::on()
 }
 
 /// Start checking for stranded texture memory once sampled use passes the
