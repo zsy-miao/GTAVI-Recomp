@@ -35,6 +35,8 @@ export function playHeading(): [string, string] {
   if (state.process?.crash) {
     return [t('The game closed unexpectedly'), '']
   }
+  const warning = firstRunReady() && state.setupChecks.some(check => check.id === 'gamefiles' && check.status === 'bad')
+  if (warning) return [[t('Game files'), t('Fix needed')].join(' · '), [t('System'), t('Health')].join(' → ')]
   const gpu = compactGpuName(state.hardware?.gpu)
   const vram = state.hardware?.vramBytes
   return [firstRunReady() ? t('Ready to play') : firstRunPlayHint(), vram ? t('{0} · {1} VRAM', gpu, formatBytes(vram)) : gpu]

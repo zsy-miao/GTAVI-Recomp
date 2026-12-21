@@ -112,10 +112,16 @@ function updateShaderDrawer(): void {
   }
 }
 
+export function gameFileWarning(): string {
+  return state.setupChecks.some(check => check.id === 'gamefiles' && check.status === 'bad')
+    ? [t('Game files'), t('Fix needed')].join(' · ')
+    : ''
+}
+
 function renderFactsBarInner(): string {
   const { recommended, pending, verified } = selectedRuntimes()
   const checked = state.runtimesChecked && !!recommended.length
-  const gameProblem = state.setupChecks.some(check => check.id === 'gamefiles' && check.status === 'bad')
+  const gameProblem = gameFileWarning()
   const preparing = state.process?.active && state.process.kind === 'shaders'
   const ready = shadersReady()
   const fact = (id: string, status: 'ok' | 'warn' | 'idle', label: string, detail: string, action: string, button: string): string => `

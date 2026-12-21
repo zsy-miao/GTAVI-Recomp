@@ -59,13 +59,14 @@ function fixture() {
     refreshSettings() {},
     refreshRuntimes: () => calls.push('runtimes'),
     refreshSaveSources: () => calls.push('saves'),
+    benchmarkPage: () => ({ mount() {} }),
   }
   const ids = runInNewContext(script, state)
   const original = state.el
   state.badge = {}
   state.tabSystem = { ...original('tab-System'), setAttribute(k, v) { this[k] = v }, removeAttribute(k) { delete this[k] } }
   state.el = id => id === 'nav-badge-system' ? state.badge : id === 'tab-System' ? state.tabSystem : original(id)
-  assert.deepEqual([...ids], ['Play', 'Settings', 'Mods', 'Saves', 'System', 'Logs'])
+  assert.deepEqual([...ids], ['Play', 'Settings', 'Benchmark', 'Mods', 'Saves', 'System', 'Logs'])
   for (const id of ids) assert.equal(state.normalizeTab(id), id)
   return state
 }

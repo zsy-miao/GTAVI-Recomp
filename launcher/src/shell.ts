@@ -10,6 +10,7 @@ import { icons, pathsReady } from './controls'
 import { flashCopied, renderNotice, setNotice, updateSyncPill } from './feedback'
 import { setLanguage, t } from './i18n'
 import { updateCrashCard } from './pages/crash-card'
+import { benchmarkPage } from './pages/benchmark'
 import { refreshBindings } from './pages/keybinds'
 import { logsPage, renderLogActions, runLogAction } from './pages/logs'
 import { modsPage, refreshMods, runModAction } from './pages/mods'
@@ -71,6 +72,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 const pages: Record<Tab, { label: string; icon: string; page: Page }> = {
   Play: { label: 'Home', icon: icons.play, page: playPage },
   Settings: { label: 'Settings', icon: icons.settings, page: settingsPage },
+  Benchmark: { label: 'Benchmark', icon: icons.benchmark, page: benchmarkPage },
   Mods: { label: 'Mods', icon: icons.mods, page: modsPage },
   Saves: { label: 'Saves', icon: icons.folder, page: savesPage },
   System: { label: 'System', icon: icons.setup, page: systemPage },
@@ -155,6 +157,7 @@ function getTopbarSubtitle(): string {
     case 'Saves':
       return t('VODKA backs up your saves before every import or update.')
     case 'Logs':
+    case 'Benchmark':
       return ''
   }
 }
@@ -605,6 +608,7 @@ function normalizeTab(value: string): Tab {
     case 'Console': return 'Logs'
     case 'Play':
     case 'Settings':
+    case 'Benchmark':
     case 'Saves':
     case 'Mods':
     case 'System':

@@ -102,6 +102,7 @@ function fixture(overrides = {}) {
     renderMoveCard: () => '',
     updateMoveSlot() {},
     setNotice() {},
+    benchmarkPage: () => ({ mount() {} }),
     ...overrides,
   }
   runInNewContext(script, state)
