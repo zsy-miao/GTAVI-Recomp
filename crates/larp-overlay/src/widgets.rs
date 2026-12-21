@@ -18,7 +18,7 @@ fn centered(canvas: &mut Canvas, rect: Rect, label: &str, style: TextStyle, colo
     canvas.text(Point::new(x, y), &label, style, colour);
 }
 
-/// The VODKA mark, a rounded square `size` wide.
+/// The Cal mark, a rounded square `size` wide.
 pub fn logo(canvas: &mut Canvas, theme: &Theme, at: Point, size: f32) {
     // Keep the two closed paths in the original SVG's coordinates.
     enum Edge {
@@ -31,11 +31,12 @@ pub fn logo(canvas: &mut Canvas, theme: &Theme, at: Point, size: f32) {
         Line(948, 823), Quad(948, 908, 863, 908), Line(673, 908), Quad(588, 908, 588, 823),
     ];
     const GLYPH: &[Edge] = &[
-        Line(622, 644), Quad(615, 621, 636, 621), Line(690, 621), Quad(708, 621, 715, 640),
-        Line(766, 780), Line(825, 655), Quad(852, 585, 916, 612), Quad(929, 619, 922, 632),
-        Quad(858, 618, 835, 671), Quad(882, 637, 907, 666), Quad(868, 655, 814, 716),
-        Quad(865, 681, 893, 696), Quad(853, 696, 798, 766), Quad(830, 734, 875, 732),
-        Line(818, 841), Quad(807, 861, 790, 861), Line(749, 861), Quad(721, 861, 708, 831),
+        Line(849, 645), Quad(816, 612, 768, 612), Quad(720, 612, 687, 645),
+        Quad(654, 678, 654, 726), Quad(654, 774, 687, 807), Quad(720, 840, 768, 840),
+        Quad(816, 840, 849, 807),
+        Line(812, 770), Quad(794, 788, 768, 788), Quad(742, 788, 724, 770),
+        Quad(706, 752, 706, 726), Quad(706, 700, 724, 682), Quad(742, 664, 768, 664),
+        Quad(794, 664, 812, 682),
     ];
     const STEPS: usize = 8;
     if !size.is_finite() || size <= 0.0 {
