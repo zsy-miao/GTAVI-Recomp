@@ -479,6 +479,7 @@ pub(crate) fn second() {
     let ram = step_ram_pressure(&LOW_RAM, headroom);
     if ram {
         crate::pager::reclaim_kept();
+        crate::mips::trim_read_pool();
         notify_low_ram_from(&ON_LOW_RAM);
     }
     let video = crate::host::host().and_then(|h| h.video_memory());

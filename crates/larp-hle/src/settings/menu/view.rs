@@ -168,6 +168,8 @@ fn setting(s: &State, item: Item) -> Setting {
             let listening = s.menu.rebind.as_ref().is_some_and(|rb| id == Id::Bind(rb.control_idx));
             let control = if id == Id::ResetDefaults && s.menu.armed {
                 Control::Button("Press again to reset".into())
+            } else if id == Id::ExitGame && s.menu.armed {
+                Control::Button("Press again to exit".into())
             } else {
                 controls::control(id, pending, listening)
             };
@@ -222,7 +224,7 @@ fn info(s: &State, item: Item) -> Info {
             if let Some((var, _)) = controls::fixed(id) {
                 return fixed_info(label, about, var);
             }
-            if id == Id::ResetDefaults {
+            if id == Id::ResetDefaults || id == Id::ExitGame {
                 return Info { title: label.into(), about: about.into(), ..Info::default() };
             }
             let applies = if controls::next_start(id) { "Next start" } else { "Now" };

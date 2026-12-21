@@ -107,6 +107,16 @@ pub(super) fn edit(s: &mut State, item: Item, action: Action, now: Instant) -> b
             s.menu.armed = !s.menu.armed;
             return true;
         }
+        Item::Control(Id::ExitGame) => {
+            if action != Action::Press {
+                return false;
+            }
+            if s.menu.armed {
+                std::process::exit(0);
+            }
+            s.menu.armed = true;
+            return true;
+        }
         Item::Control(Id::Bind(i)) if action == Action::Press => {
             s.menu.rebind = Some(Rebind { control_idx: i, wait_release: true, ..Default::default() });
             s.menu.repeat = None;

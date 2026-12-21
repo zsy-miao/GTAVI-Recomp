@@ -3,21 +3,22 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Cal — Xbox Series Compatibility Layer for Windows</title>
-  <meta name="description" content="Cal runs the Xbox Series version of Grand Theft Auto VI on Windows with VODKA cache compatibility and 8 GB VRAM / 16 GB RAM optimizations." />
+  <title>Cal — Xbox Series Translation Layer &amp; 8 GB VRAM / 16 GB RAM Tuning</title>
+  <meta name="description" content="Technical overview of Cal: an independent Windows fork of VODKA (v0.8.1) for running Grand Theft Auto VI with lower RAM/VRAM overhead." />
   <link rel="icon" type="image/png" href="assets/cal-logo.png" />
   <style>
     :root {
       --bg: #0c0d14;
       --surface: #141622;
       --surface-2: #1a1d2d;
-      --border: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.09);
       --text: #f3f5fa;
       --muted: #a1a8bd;
       --pink: #ff4fa3;
-      --pink-soft: rgba(255, 79, 163, 0.16);
+      --pink-soft: rgba(255, 79, 163, 0.14);
       --cyan: #33e6ff;
       --green: #3ddc97;
+      --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
     }
 
     * { box-sizing: border-box; }
@@ -32,9 +33,10 @@
     }
 
     a { color: inherit; text-decoration: none; }
+    code { font-family: var(--mono); font-size: 0.9em; color: var(--cyan); }
 
     .container {
-      max-width: 1080px;
+      max-width: 1120px;
       margin: 0 auto;
       padding: 0 24px;
     }
@@ -44,7 +46,7 @@
       top: 0;
       z-index: 20;
       backdrop-filter: blur(14px);
-      background: rgba(12, 13, 20, 0.82);
+      background: rgba(12, 13, 20, 0.85);
       border-bottom: 1px solid var(--border);
     }
 
@@ -53,7 +55,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      height: 68px;
+      height: 66px;
     }
 
     .brand {
@@ -65,8 +67,8 @@
     }
 
     .brand img {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       object-fit: contain;
       filter: drop-shadow(0 0 10px rgba(255, 79, 163, 0.55));
     }
@@ -96,7 +98,7 @@
     .hero {
       position: relative;
       overflow: hidden;
-      padding: 76px 0 68px;
+      padding: 68px 0 60px;
       border-bottom: 1px solid var(--border);
     }
 
@@ -104,37 +106,37 @@
       position: absolute;
       inset: 0;
       background:
-        linear-gradient(180deg, rgba(12, 13, 20, 0.45) 0%, rgba(12, 13, 20, 0.92) 78%, var(--bg) 100%),
+        linear-gradient(180deg, rgba(12, 13, 20, 0.5) 0%, rgba(12, 13, 20, 0.94) 80%, var(--bg) 100%),
         radial-gradient(circle at 20% 20%, rgba(255, 79, 163, 0.25), transparent 52%),
         url("assets/backdrop.jpg") center 28% / cover no-repeat;
-      opacity: 0.55;
+      opacity: 0.52;
       pointer-events: none;
     }
 
     .hero-inner {
       position: relative;
       z-index: 1;
-      max-width: 740px;
+      max-width: 780px;
     }
 
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 12px;
+      padding: 5px 12px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
       color: var(--green);
       background: rgba(61, 220, 151, 0.1);
       border: 1px solid rgba(61, 220, 151, 0.3);
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     h1 {
-      margin: 0 0 16px;
-      font-size: clamp(32px, 5vw, 52px);
-      line-height: 1.1;
+      margin: 0 0 14px;
+      font-size: clamp(30px, 4.6vw, 48px);
+      line-height: 1.12;
       letter-spacing: -0.02em;
     }
 
@@ -146,10 +148,10 @@
     }
 
     .lead {
-      margin: 0 0 28px;
-      font-size: 17px;
+      margin: 0 0 24px;
+      font-size: 16.5px;
       color: #d0d5e6;
-      max-width: 640px;
+      max-width: 680px;
     }
 
     .cta-row {
@@ -163,14 +165,14 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 12px 20px;
+      padding: 11px 18px;
       border-radius: 10px;
       font-size: 14px;
       font-weight: 600;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: transform 0.15s ease, border-color 0.15s ease;
     }
 
     .btn:hover {
@@ -185,30 +187,26 @@
       box-shadow: 0 8px 24px rgba(255, 79, 163, 0.28);
     }
 
-    .btn-primary:hover {
-      box-shadow: 0 10px 28px rgba(255, 79, 163, 0.4);
-    }
-
     section {
-      padding: 56px 0;
+      padding: 52px 0;
       border-bottom: 1px solid var(--border);
     }
 
     h2 {
-      margin: 0 0 10px;
+      margin: 0 0 8px;
       font-size: 24px;
       letter-spacing: -0.01em;
     }
 
     .sub {
-      margin: 0 0 28px;
+      margin: 0 0 24px;
       color: var(--muted);
       font-size: 15px;
     }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
       gap: 16px;
     }
 
@@ -231,7 +229,63 @@
       color: var(--muted);
     }
 
-    .accent { color: var(--pink); font-weight: 600; }
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--pink-soft);
+      color: var(--pink);
+      border: 1px solid rgba(255, 79, 163, 0.3);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    .good { color: var(--green); font-weight: 600; }
+
+    .arch-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .arch-list li + li { margin-top: 8px; }
+    .arch-list strong { color: var(--text); }
 
     .notice {
       background: rgba(255, 79, 163, 0.08);
@@ -246,16 +300,6 @@
       color: var(--pink);
       text-decoration: underline;
     }
-
-    .req-list {
-      margin: 0;
-      padding-left: 20px;
-      color: var(--muted);
-      font-size: 14px;
-    }
-
-    .req-list li + li { margin-top: 8px; }
-    .req-list strong { color: var(--text); }
 
     footer {
       padding: 32px 0 44px;
@@ -285,11 +329,12 @@
       <a class="brand" href="#top">
         <img src="assets/cal-logo.png" alt="Cal logo" />
         <span>Cal</span>
-        <span class="brand-tag">Windows</span>
+        <span class="brand-tag">Technical Docs</span>
       </a>
       <nav class="nav-links">
-        <a href="#features">Features</a>
-        <a href="#requirements">Requirements</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#optimizations">RAM &amp; VRAM</a>
+        <a href="#telemetry">Benchmarks</a>
         <a href="https://github.com/JamesCicada/Cal" target="_blank" rel="noreferrer">GitHub</a>
         <a href="https://discord.gg/RTwXeccCqD" target="_blank" rel="noreferrer">Discord</a>
         <a href="https://ko-fi.com/jcicada" target="_blank" rel="noreferrer">Ko-fi</a>
@@ -301,60 +346,148 @@
     <section class="hero">
       <div class="hero-bg" aria-hidden="true"></div>
       <div class="container hero-inner">
-        <div class="pill">Independent Fork of VODKA (v0.8.1) &middot; GPL-3.0-or-later</div>
-        <h1>Run <span>Grand Theft Auto VI</span> on Windows with less RAM &amp; VRAM</h1>
+        <div class="pill">VODKA v0.8.1 Base &middot; Windows x64 D3D12 &middot; GPL-3.0-or-later</div>
+        <h1>Technical Stack for <span>8 GB VRAM &amp; 16 GB RAM</span></h1>
         <p class="lead">
-          Cal is an independent Windows fork of <strong>VODKA</strong> by skuza. It keeps full compatibility with
-          VODKA saves, mods, compiled shaders, and pipelines while adding a custom Dusk launcher and tuning
-          memory pools for 8 GB VRAM / 16 GB RAM PCs.
+          Cal is an independent Windows fork of <strong>VODKA</strong> by skuza (built on <code>larp</code>).
+          It translates Xbox Series binaries and D3D12 workloads natively on Windows while keeping full
+          save, mod, shader, and pipeline cache compatibility with VODKA.
         </p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="https://github.com/JamesCicada/Cal" target="_blank" rel="noreferrer">View on GitHub</a>
+          <a class="btn btn-primary" href="https://github.com/JamesCicada/Cal" target="_blank" rel="noreferrer">Source on GitHub</a>
           <a class="btn" href="https://github.com/JamesCicada/Cal/releases" target="_blank" rel="noreferrer">Releases</a>
-          <a class="btn" href="https://discord.gg/RTwXeccCqD" target="_blank" rel="noreferrer">Join Discord</a>
-          <a class="btn" href="https://ko-fi.com/jcicada" target="_blank" rel="noreferrer">Support on Ko-fi</a>
+          <a class="btn" href="https://discord.gg/RTwXeccCqD" target="_blank" rel="noreferrer">Discord</a>
+          <a class="btn" href="https://ko-fi.com/jcicada" target="_blank" rel="noreferrer">Ko-fi</a>
         </div>
       </div>
     </section>
 
-    <section id="features">
+    <section id="architecture">
       <div class="container">
-        <h2>Built for compatibility &amp; tight memory budgets</h2>
-        <p class="sub">Drop into Cal without losing your existing VODKA setup.</p>
+        <h2>Runtime Architecture</h2>
+        <p class="sub">How Cal executes Xbox Series titles on Windows 10/11 without a VM.</p>
         <div class="grid">
           <div class="card">
-            <h3>VODKA Cache Compatible</h3>
-            <p>Reuses your compiled <span class="accent">VODKA</span> shaders, pipeline caches, saves, and mods directly, with built-in migration in the launcher.</p>
+            <h3><code>larp-loader</code> &amp; <code>larp-hle</code></h3>
+            <p>Maps the Xbox Series PE image, patches console instructions (e.g., <code>clzero</code>), emulates Xbox kernel/DirectStorage (<code>zlib</code> + <code>bcpack</code>), and manages controller/HID &amp; MNK input.</p>
           </div>
           <div class="card">
-            <h3>8 GB VRAM &amp; 16 GB RAM Focus</h3>
-            <p>Tighter copy-slab &amp; card heap caps, paging-stall VRAM shedding, zlib decode cache reclaim under low RAM, and DXCache working-set trimming.</p>
+            <h3><code>larp-gpu</code> &amp; <code>larp-shader</code></h3>
+            <p>Translates Xbox D3D12 command lists across parallel deferred ("thin") workers onto native Windows D3D12 Enhanced Barriers, Shader Model 6.6, and DXR.</p>
           </div>
           <div class="card">
-            <h3>Dusk Flamingo Launcher</h3>
-            <p>Top-nav launcher built for quick launch options, runtime downloads (Agility SDK, DLSS, Streamline, FSR, SDL3), and portable mode via <code>cal-portable.txt</code>.</p>
+            <h3><code>larp-overlay</code> (F9 / F10)</h3>
+            <p>In-game performance telemetry (<strong>F9</strong> frame graph, lows, VRAM pools, limiters) and live graphics/control/exit menu (<strong>F10</strong>).</p>
           </div>
           <div class="card">
-            <h3>DLSS, Frame Gen &amp; Overlays</h3>
-            <p>Supports native DLSS + Streamline Frame Generation (with MFG-Unlocker support), Reflex pacing, and in-game <strong>F9</strong> / <strong>F10</strong> overlays.</p>
+            <h3>VODKA Cache Compatibility</h3>
+            <p>Reuses <code>dstorage</code>, shader caches, pipeline manifests, saves, and native mods from VODKA, with built-in migration and portable mode (<code>cal-portable.txt</code>).</p>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="requirements">
+    <section id="optimizations">
       <div class="container">
-        <h2>Requirements &amp; Notes</h2>
-        <p class="sub">Currently tested on Windows 11 with an NVIDIA RTX 4060 (8 GB VRAM) and 16 GB RAM.</p>
-        <div class="card" style="margin-bottom: 18px;">
-          <ul class="req-list">
-            <li><strong>OS &amp; CPU:</strong> Windows 10 or 11 x64 and an x86-64-v3 CPU with AVX2.</li>
-            <li><strong>GPU:</strong> NVIDIA RTX (recommended) or AMD Radeon RX 6000+ (experimental), <strong>8 GB+ VRAM</strong>, Direct3D 12 Enhanced Barriers, Shader Model 6.6, Resource Binding Tier 3, and 32-lane waves.</li>
-            <li><strong>Game Files:</strong> Supply your own Xbox Series copy. This repository and its builds contain no original game files, assets, saves, or proprietary SDK binaries.</li>
+        <h2>Memory &amp; VRAM Engineering</h2>
+        <p class="sub">Targeted changes implemented in Cal for 8 GB VRAM cards and 16 GB host RAM systems.</p>
+        <div class="grid">
+          <div class="card">
+            <div class="tag-row"><span class="tag">PR #3748</span><span class="tag">VRAM</span></div>
+            <h3>&lt;10 GiB Heaps &amp; Lazy Depth-UAV</h3>
+            <p>Tightens card/geometry heap sizes on &lt;10 GiB GPUs and allocates depth-UAV twins lazily instead of up front.</p>
+          </div>
+          <div class="card">
+            <div class="tag-row"><span class="tag">PR #4834</span><span class="tag">8GB / 16GB</span></div>
+            <h3>Card Copy &amp; Arena Caps</h3>
+            <p>Caps shadow card mirrors, ReBAR copy windows, and arena warm pools on 8 GB VRAM / 16 GB RAM hosts, auto-enabling a 768 MB physical RAM floor.</p>
+          </div>
+          <div class="card">
+            <div class="tag-row"><span class="tag">PR #4608</span><span class="tag">PAGING</span></div>
+            <h3>Bounded Paging Waits &amp; Shedding</h3>
+            <p><code>LARP_PAGING_SHED</code> bounds VRAM paging waits and sheds empty card heaps immediately after stalls; <code>LARP_PLACED_UNMAP_EVICT</code> kept opt-in (off by default) to prevent texture popping.</p>
+          </div>
+          <div class="card">
+            <div class="tag-row"><span class="tag">PR #4699</span><span class="tag">PR #3427</span><span class="tag">RAM</span></div>
+            <h3>Low-RAM Working Set Reclaim</h3>
+            <p>Releases <code>dstorage::inflate_cache</code> decoded zlib buffers (~180–191 MB) and idle <code>mips</code> read pool buffers when host headroom drops below threshold.</p>
+          </div>
+          <div class="card">
+            <div class="tag-row"><span class="tag">PR #4796</span><span class="tag">DXCACHE</span></div>
+            <h3>Driver Shader Cache Re-Trim</h3>
+            <p>Re-trims already-seen 4096 MB NVIDIA <code>DXCache</code> mapped views at startup warm-map so cached pipeline loads don't bloat the 16 GB working set.</p>
+          </div>
+          <div class="card">
+            <div class="tag-row"><span class="tag">PR #4617</span><span class="tag">PR #4482</span></div>
+            <h3>Pipeline Preload Cap &amp; Heap Guard</h3>
+            <p>Caps warm-start pipeline preloads by card VRAM and retains the last texture of an emptied heap until GPU work retires.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="telemetry">
+      <div class="container">
+        <h2>Measured Telemetry (RTX 4060 8 GB · 16 GB RAM · Windows 11)</h2>
+        <p class="sub">Logged across three test runs at 1920&times;1080, DLSS Quality, DLSS Frame Generation 2x, Texture Detail Full.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Session 1 (Baseline, ~5m)</th>
+                <th>Session 2 (Pre-tuning, ~9m)</th>
+                <th>Session 3 (Current, 47m)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Deferred Wait (<code>thin_wait_ms</code>)</strong></td>
+                <td>224.1 ms avg (11,445 ms max)</td>
+                <td>74.7 ms avg (3,663 ms max)</td>
+                <td class="good">22.8 ms avg (548 ms max)</td>
+              </tr>
+              <tr>
+                <td><strong>Worst Frame Hitch (<code>dt_ms</code>)</strong></td>
+                <td>&gt;11,445 ms</td>
+                <td>13,243.5 ms</td>
+                <td class="good">1,239.2 ms</td>
+              </tr>
+              <tr>
+                <td><strong>VRAM Pressure (Over-Target)</strong></td>
+                <td>0 / 5,523 samples (<code>series-x</code>)</td>
+                <td>1 / 9,658 samples (6,898 MB peak)</td>
+                <td class="good">0 / 108,269 samples (6,420 MB peak, <code>series-s</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Real (Base) FPS</strong></td>
+                <td>43.9 avg / 17.4 1%-low (all)</td>
+                <td>30.9 avg / 11.9 1%-low (all)</td>
+                <td class="good">33.9 avg / 19.1 1%-low (gameplay)</td>
+              </tr>
+              <tr>
+                <td><strong>Presented FPS (DLSS FG 2x)</strong></td>
+                <td>&mdash;</td>
+                <td>&mdash;</td>
+                <td class="good">65.4 avg / 68.8 median / 24.7 1%-low</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <h2>Project Scope &amp; History</h2>
+        <div class="card" style="margin-bottom: 16px;">
+          <ul class="arch-list">
+            <li><strong>Requirements:</strong> Windows 10/11 x64, x86-64-v3 CPU (AVX2), NVIDIA RTX (tested) or AMD Radeon RX 6000+ (experimental) with 8 GB+ VRAM, D3D12 Enhanced Barriers, SM 6.6, Resource Binding Tier 3.</li>
+            <li><strong>Clean-room assets:</strong> This repository contains no game files, assets, saves, caches, or proprietary SDK binaries. Supply your own Xbox Series copy.</li>
           </ul>
         </div>
         <div class="notice">
-          <strong>Direction update (December 2026):</strong> Cal began as a PS5 recompilation project. That earlier codebase is archived on the
+          <strong>Archive note:</strong> Cal began as a PS5 recompilation project in 2026; that earlier codebase is preserved on the
           <a href="https://github.com/JamesCicada/Cal/tree/ps5-archive" target="_blank" rel="noreferrer">ps5-archive</a> branch (<code>ps5-final</code> tag).
         </div>
       </div>

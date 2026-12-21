@@ -21,6 +21,7 @@ pub(super) enum Id {
     PromptStyle,
     Bind(usize),
     ResetDefaults,
+    ExitGame,
 }
 
 const AIM_SENS_STEPS: &[f32] = &[
@@ -51,6 +52,7 @@ enum Field {
     },
     Key(Option<&'static mnk::ControlMeta>),
     Reset,
+    Action(&'static str),
 }
 
 fn entry(id: Id) -> (&'static str, &'static str, Field) {
@@ -138,6 +140,11 @@ fn entry(id: Id) -> (&'static str, &'static str, Field) {
             "Restores every mouse and keyboard setting and every key binding.",
             Reset,
         ),
+        Id::ExitGame => (
+            "Exit game",
+            "Closes the game immediately without saving. Save from the game's pause menu first.",
+            Action("Exit Game"),
+        ),
     }
 }
 
@@ -214,7 +221,7 @@ pub(super) fn index(id: Id) -> usize {
         Field::Slider { steps, get, .. } => nearest(steps, get()),
         Field::Switch { get, .. } => usize::from(get()),
         Field::Stepper { get, .. } => get(),
-        Field::Key(_) | Field::Reset => 0,
+        Field::Key(_) | Field::Reset | Field::Action(_) => 0,
     }
 }
 
@@ -223,7 +230,7 @@ pub(super) fn count(id: Id) -> usize {
         Field::Slider { steps, .. } => steps.len(),
         Field::Switch { .. } => 2,
         Field::Stepper { names, .. } => names.len(),
-        Field::Key(_) | Field::Reset => 0,
+        Field::Key(_) | Field::Reset | Field::Action(_) => 0,
     }
 }
 
@@ -255,6 +262,7 @@ pub(super) fn control(id: Id, shown: Option<usize>, listening: bool) -> Control 
             Control::Key { text, listening }
         }
         Field::Reset => Control::Button("Reset".to_owned()),
+        Field::Action(label) => Control::Button((*label).to_owned()),
     }
 }
 
@@ -268,7 +276,7 @@ pub(super) fn default_text(id: Id) -> String {
         Field::Switch { default, .. } => if default { "On" } else { "Off" }.to_owned(),
         Field::Stepper { default, names, .. } => names[default].to_owned(),
         Field::Key(Some(meta)) => default_key(meta).to_owned(),
-        Field::Key(None) | Field::Reset => String::new(),
+        Field::Key(None) | Field::Reset | Field::Action(_) => String::new(),
     }
 }
 
@@ -282,7 +290,7 @@ pub(super) fn is_default(id: Id) -> bool {
         Field::Switch { default, get, .. } => get() == default,
         Field::Stepper { default, get, .. } => get() == default,
         Field::Key(Some(meta)) => mnk::format_binding(meta.key) == default_key(meta),
-        Field::Key(None) | Field::Reset => true,
+        Field::Key(None) | Field::Reset | Field::Action(_) => true,
     }
 }
 
@@ -332,6 +340,7 @@ pub(super) fn reset(id: Id) -> Result<(), String> {
         Field::Key(Some(meta)) => mnk::reset_binding(meta),
         Field::Key(None) => Err("unknown key binding".to_owned()),
         Field::Reset => mnk::reset_defaults(),
+        Field::Action(_) => Ok(PathBuf::new()),
     })
 }
 

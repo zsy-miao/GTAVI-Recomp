@@ -54,9 +54,11 @@ pub(super) fn groups(tab: Tab) -> &'static [Group] {
         Tab::Display => &[SCREEN, BRIGHTNESS, CAMERA, OVERLAYS],
         Tab::Controls => CONTROLS,
         Tab::KeyBindings => BINDINGS,
-        Tab::Advanced => &[RENDERING, OVERRIDES, SHADOWS, LIGHTING, WATER, TEXTURES, WORLD],
+        Tab::Advanced => &[RENDERING, OVERRIDES, SHADOWS, LIGHTING, WATER, TEXTURES, WORLD, SESSION],
     }
 }
+
+const SESSION: Group = group("Session", &[Item::Control(Id::ExitGame)]);
 
 const OVERRIDES: Group = Group {
     title: "Engine overrides",
@@ -533,7 +535,7 @@ mod tests {
         expected.extend([
             Id::AimSensitivity, Id::StickSensitivity, Id::InvertY, Id::SprintMode, Id::KeyboardDriving,
             Id::VehicleAutoCenter, Id::NativeActions, Id::WheelWeaponSwitch, Id::AutoPadLayout,
-            Id::PromptStyle, Id::ResetDefaults,
+            Id::PromptStyle, Id::ResetDefaults, Id::ExitGame,
         ].map(Item::Control));
         expected.extend((0..mnk::CONTROLS.len()).map(|i| Item::Control(Id::Bind(i))));
 
