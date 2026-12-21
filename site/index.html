@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cal — Xbox Series Compatibility Layer for Windows</title>
+  <meta name="description" content="Cal runs the Xbox Series version of Grand Theft Auto VI on Windows with VODKA cache compatibility and 8 GB VRAM / 16 GB RAM optimizations." />
+  <link rel="icon" type="image/png" href="assets/cal-logo.png" />
+  <style>
+    :root {
+      --bg: #0c0d14;
+      --surface: #141622;
+      --surface-2: #1a1d2d;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f5fa;
+      --muted: #a1a8bd;
+      --pink: #ff4fa3;
+      --pink-soft: rgba(255, 79, 163, 0.16);
+      --cyan: #33e6ff;
+      --green: #3ddc97;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      background: rgba(12, 13, 20, 0.82);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 68px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand img {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 10px rgba(255, 79, 163, 0.55));
+    }
+
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--pink);
+      border: 1px solid rgba(255, 79, 163, 0.35);
+      background: var(--pink-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 76px 0 68px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(12, 13, 20, 0.45) 0%, rgba(12, 13, 20, 0.92) 78%, var(--bg) 100%),
+        radial-gradient(circle at 20% 20%, rgba(255, 79, 163, 0.25), transparent 52%),
+        url("assets/backdrop.jpg") center 28% / cover no-repeat;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 740px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--green);
+      background: rgba(61, 220, 151, 0.1);
+      border: 1px solid rgba(61, 220, 151, 0.3);
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(32px, 5vw, 52px);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    h1 span {
+      background: linear-gradient(90deg, var(--pink), var(--cyan));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .lead {
+      margin: 0 0 28px;
+      font-size: 17px;
+      color: #d0d5e6;
+      max-width: 640px;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 79, 163, 0.55);
+    }
+
+    .btn-primary {
+      background: linear-gradient(90deg, var(--pink), #ff76b8);
+      color: #100912;
+      border: none;
+      box-shadow: 0 8px 24px rgba(255, 79, 163, 0.28);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 10px 28px rgba(255, 79, 163, 0.4);
+    }
+
+    section {
+      padding: 56px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 24px;
+      letter-spacing: -0.01em;
+    }
+
+    .sub {
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      color: var(--text);
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .accent { color: var(--pink); font-weight: 600; }
+
+    .notice {
+      background: rgba(255, 79, 163, 0.08);
+      border: 1px solid rgba(255, 79, 163, 0.28);
+      border-radius: 12px;
+      padding: 16px 20px;
+      font-size: 14px;
+      color: #e6d8e2;
+    }
+
+    .notice a {
+      color: var(--pink);
+      text-decoration: underline;
+    }
+
+    .req-list {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .req-list li + li { margin-top: 8px; }
+    .req-list strong { color: var(--text); }
+
+    footer {
+      padding: 32px 0 44px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .footer-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+
+    .footer-links a:hover { color: var(--pink); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#top">
+        <img src="assets/cal-logo.png" alt="Cal logo" />
+        <span>Cal</span>
+        <span class="brand-tag">Windows</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#requirements">Requirements</a>
+        <a href="https://github.com/JamesCicada/Cal" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="https://discord.gg/RTwXeccCqD" target="_blank" rel="noreferrer">Discord</a>
+        <a href="https://ko-fi.com/jcicada" target="_blank" rel="noreferrer">Ko-fi</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="pill">Independent Fork of VODKA (v0.8.1) &middot; GPL-3.0-or-later</div>
+        <h1>Run <span>Grand Theft Auto VI</span> on Windows with less RAM &amp; VRAM</h1>
+        <p class="lead">
+          Cal is an independent Windows fork of <strong>VODKA</strong> by skuza. It keeps full compatibility with
+          VODKA saves, mods, compiled shaders, and pipelines while adding a custom Dusk launcher and tuning
+          memory pools for 8 GB VRAM / 16 GB RAM PCs.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/JamesCicada/Cal" target="_blank" rel="noreferrer">View on GitHub</a>
+          <a class="btn" href="https://github.com/JamesCicada/Cal/releases" target="_blank" rel="noreferrer">Releases</a>
+          <a class="btn" href="https://discord.gg/RTwXeccCqD" target="_blank" rel="noreferrer">Join Discord</a>
+          <a class="btn" href="https://ko-fi.com/jcicada" target="_blank" rel="noreferrer">Support on Ko-fi</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <h2>Built for compatibility &amp; tight memory budgets</h2>
+        <p class="sub">Drop into Cal without losing your existing VODKA setup.</p>
+        <div class="grid">
+          <div class="card">
+            <h3>VODKA Cache Compatible</h3>
+            <p>Reuses your compiled <span class="accent">VODKA</span> shaders, pipeline caches, saves, and mods directly, with built-in migration in the launcher.</p>
+          </div>
+          <div class="card">
+            <h3>8 GB VRAM &amp; 16 GB RAM Focus</h3>
+            <p>Tighter copy-slab &amp; card heap caps, paging-stall VRAM shedding, zlib decode cache reclaim under low RAM, and DXCache working-set trimming.</p>
+          </div>
+          <div class="card">
+            <h3>Dusk Flamingo Launcher</h3>
+            <p>Top-nav launcher built for quick launch options, runtime downloads (Agility SDK, DLSS, Streamline, FSR, SDL3), and portable mode via <code>cal-portable.txt</code>.</p>
+          </div>
+          <div class="card">
+            <h3>DLSS, Frame Gen &amp; Overlays</h3>
+            <p>Supports native DLSS + Streamline Frame Generation (with MFG-Unlocker support), Reflex pacing, and in-game <strong>F9</strong> / <strong>F10</strong> overlays.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="requirements">
+      <div class="container">
+        <h2>Requirements &amp; Notes</h2>
+        <p class="sub">Currently tested on Windows 11 with an NVIDIA RTX 4060 (8 GB VRAM) and 16 GB RAM.</p>
+        <div class="card" style="margin-bottom: 18px;">
+          <ul class="req-list">
+            <li><strong>OS &amp; CPU:</strong> Windows 10 or 11 x64 and an x86-64-v3 CPU with AVX2.</li>
+            <li><strong>GPU:</strong> NVIDIA RTX (recommended) or AMD Radeon RX 6000+ (experimental), <strong>8 GB+ VRAM</strong>, Direct3D 12 Enhanced Barriers, Shader Model 6.6, Resource Binding Tier 3, and 32-lane waves.</li>
+            <li><strong>Game Files:</strong> Supply your own Xbox Series copy. This repository and its builds contain no original game files, assets, saves, or proprietary SDK binaries.</li>
+          </ul>
+        </div>
+        <div class="notice">
+          <strong>Direction update (December 2026):</strong> Cal began as a PS5 recompilation project. That earlier codebase is archived on the
+          <a href="https://github.com/JamesCicada/Cal/tree/ps5-archive" target="_blank" rel="noreferrer">ps5-archive</a> branch (<code>ps5-final</code> tag).
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <div>Cal &middot; Independent fork of <a href="https://github.com/skuza-oss/vodka" target="_blank" rel="noreferrer" style="text-decoration: underline;">skuza-oss/vodka</a> &middot; GPL-3.0-or-later</div>
+      <div class="footer-links">
+        <a href="https://github.com/JamesCicada/Cal" target="_blank" rel="noreferrer">Source</a>
+        <a href="https://discord.gg/RTwXeccCqD" target="_blank" rel="noreferrer">Discord</a>
+        <a href="https://ko-fi.com/jcicada" target="_blank" rel="noreferrer">Ko-fi</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
