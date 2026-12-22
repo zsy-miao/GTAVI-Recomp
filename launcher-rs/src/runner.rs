@@ -90,8 +90,14 @@ pub fn build_command(config: &Config, base: &Path, kind: RunKind) -> Result<Comm
     );
 
     let root = config.runtime_root(base);
+    let _ = fs::create_dir_all(config.paths.cache_dir.join("shaders"));
     let mut cmd = Command::new(exe);
     cmd.current_dir(&root);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
 
     // Core paths
     cmd.env("LARP_LOG", "info");
@@ -189,28 +195,38 @@ pub fn build_command(config: &Config, base: &Path, kind: RunKind) -> Result<Comm
 
     match kind {
         RunKind::PrepareShaders => {
-            cmd.arg("prepare");
-            cmd.args(["--console", &l.console]);
-            #[cfg(windows)]
-            {
-                use std::os::windows::process::CommandExt;
-                cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+            cmd.arg("prepare-shaders")
+                .arg(&config.paths.game_dir)
+                .args(["--console", &l.console]);
+            match l.prepare_mode.as_str() {
+                "fast" => {}
+                "balanced" => {
+                    cmd.args(["--prepare-mode", "balanced"]);
+                }
+                _ => {
+                    cmd.arg("--pipelines");
+                }
             }
         }
         RunKind::Play | RunKind::SafeMode => {
-            cmd.args(["--console", &l.console]);
+            cmd.arg("run")
+                .arg(config.paths.game_dir.join(GAME_EXE))
+                .arg("--execute")
+                .args(["--console", &l.console]);
             if let Some(mb) = l.stream_budget {
                 cmd.args(["--stream-budget", &mb.to_string()]);
             }
             if let Some(mb) = l.card_budget {
                 cmd.args(["--card-budget", &mb.to_string()]);
             }
+            cmd.arg("--");
             if l.skip_intro {
-                cmd.args(["--", "-skipToIIS"]);
+                cmd.arg("-skipToIIS");
             }
         }
     }
 
+    cmd.stdin(Stdio::null());
     cmd.stdout(Stdio::piped());
     cmd.stderr(Stdio::piped());
     Ok(cmd)
@@ -370,7 +386,19 @@ mod tests {
         assert_eq!(envs.get("LARP_BUDGET_FIT").map(String::as_str), Some("1"));
 
         let args: Vec<_> = cmd.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
-        assert_eq!(args, vec!["--console", "series-s", "--", "-skipToIIS"]);
+        let expected_exe = dir.join("game").join(GAME_EXE).to_string_lossy().into_owned();
+        assert_eq!(
+            args,
+            vec!["run", expected_exe.as_str(), "--execute", "--console", "series-s", "--", "-skipToIIS"]
+        );
+
+        let prep = build_command(&cfg, &dir, RunKind::PrepareShaders).unwrap();
+        let prep_args: Vec<_> = prep.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
+        let expected_game_dir = dir.join("game").to_string_lossy().into_owned();
+        assert_eq!(
+            prep_args,
+            vec!["prepare-shaders", expected_game_dir.as_str(), "--console", "series-s", "--pipelines"]
+        );
 
         let _ = fs::remove_dir_all(&dir);
     }
