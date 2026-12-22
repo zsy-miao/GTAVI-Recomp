@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.1 - Native Pause Menu Exit, Cal Rebrand & UMA/VRAM Memory Optimizations
+
+- **Native Pause Menu Exit (`cal_exit.asi`):** Bundled `VISE` and `plugins/cal_exit.asi` (wired into the Launcher Mods tab) to add a native **Exit Game** button inside the in-game pause menu.
+- **Copy-slab budget & binning enabled by default (`LARP_COPY_SLAB_BUDGET`, `LARP_COPY_SLAB_BINS`):** Gates copy-slab growth on the card budget and bins bump copy slabs by producer and size by default to reduce dual-residency and slab bloat on 8 GB cards, plus PR `#4266` (`LARP_COPY_SLAB_PRICE`) support.
+- **Planning budget fit (`LARP_BUDGET_FIT`):** Ported PR `#4269` budget fit (enabled by default in Cal, opt-out via `LARP_BUDGET_FIT=0`), lifting the planning budget toward real card headroom while clamping 256 MiB below `DedicatedVideoMemory` so 6–8 GB cards do not prematurely thin streamed textures.
+- **Cal rebrand:** Rebranded executables and overlay branding to `cal.exe` / `cal-launcher.exe`.
+
 ## 0.9.0 - Smooth frame pacing, CPU and driving-hitch breakthroughs, NVIDIA clothing/moiré, road headlight, night window & 5120×2160 fixes
 
 **Upgrade from v0.8.1 / v0.8.2.** Keep your existing shader cache. Unchanged translations and driver pipelines stay warm. Both AMD and NVIDIA update the road-headlight and wide-lighting-tile shaders, plus three replacement shaders for specular color and local shadows. On **NVIDIA**, 10,872 graphics programs also refresh once to fix clothing flicker. Allow the one-time startup shader update to finish on first launch.
