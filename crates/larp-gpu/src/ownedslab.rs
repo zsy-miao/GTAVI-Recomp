@@ -522,11 +522,7 @@ pub(crate) fn reserved() -> u64 {
 
 fn budget_gate_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| {
-        let on = std::env::var("LARP_COPY_SLAB_BUDGET").is_ok_and(|v| v.trim() == "1");
-        tracing::info!(on, "perf: gate copy slab growth on card budget (LARP_COPY_SLAB_BUDGET)");
-        on
-    })
+    crate::perf_flags::env_bool(&ON, "LARP_COPY_SLAB_BUDGET", "gate copy slab growth on card budget")
 }
 
 fn trim_idle<H>(slabs: &Mutex<Slabs<H>>, idle: impl Fn(u64) -> bool) -> Vec<Now<H>> {
@@ -579,11 +575,7 @@ fn reuse_enabled() -> bool {
 
 fn bins_enabled() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| {
-        let on = std::env::var("LARP_COPY_SLAB_BINS").is_ok_and(|v| v.trim() == "1");
-        tracing::info!(on, "perf: bin bump copy slabs by producer and size (LARP_COPY_SLAB_BINS)");
-        on
-    })
+    crate::perf_flags::env_bool(&ON, "LARP_COPY_SLAB_BINS", "bin bump copy slabs by producer and size")
 }
 
 pub(crate) fn log_mode() {

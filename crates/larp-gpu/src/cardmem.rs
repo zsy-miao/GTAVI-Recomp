@@ -241,13 +241,113 @@ pub(crate) fn pressure_figures(card: Option<Figures>) -> Option<Figures> {
     card.filter(|f| f.budget != 0)
 }
 
-/// The system's local-memory budget as limited by the launch setting.
+/// The system's local-memory budget as limited by the launch setting and
+/// by the automatic budget adjustment ([`fitted_budget`]): the planning
+/// budget ([`Figures::budget`]) is the fitted system budget, or the
+/// launch's `--card-budget` where that is lower ([`capped_budget`]).
+/// [`Figures::system`] stays the system's own number: the `SHARE_UNDER`
+/// classifications and the account's over-budget line judge by it, so
+/// only planning moves.
 pub(crate) fn effective_budget(system: u64) -> u64 {
-    capped_budget(system, ASKED.load(Relaxed))
+    let planning = capped_budget(fitted_budget(system), asked_ceiling(ASKED.load(Relaxed), system));
+    let dedicated = crate::host::host().map_or(0, |h| h.adapter_memory());
+    let effective = clamp_to_physical(planning, system, dedicated);
+    log_effective(system, effective);
+    effective
 }
+
+/// The fit's startup line, logged from the post-clamp planning budget so
+/// it always agrees with the `card memory summary`: the pre-clamp lift
+/// could print a figure the clamp or `--card-budget` then reduced. First
+/// few calls only (`effective_budget` runs per sample). The line reports
+/// the fit's surviving lift; a `--card-budget` ceiling below the system's
+/// budget is the launch's own choice and logs nothing here.
+fn log_effective(system: u64, effective: u64) {
+    if effective <= system {
+        return;
+    }
+    static CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    if CALLS.fetch_add(1, Relaxed) < 3 {
+        tracing::info!(
+            "budget fit: system={} MB -> planning={} MB (+{} MB, cap={} MB)",
+            system >> 20,
+            effective >> 20,
+            (effective - system) >> 20,
+            fit_cap() >> 20
+        );
+    }
+}
+
+/// `--card-budget` takes the place of the system's budget only where it is
+/// lower (see [`ask`]): a higher ask never lifts the planning budget.
+fn asked_ceiling(asked: u64, system: u64) -> u64 {
+    if asked == 0 { 0 } else { asked.min(system) }
+}
+
+/// The planning budget never reaches the card's physical memory: WDDM and
+/// the desktop need the top of it. The ceiling is [`PHYSICAL_HEADROOM`]
+/// below `DedicatedVideoMemory`, but never below the system's own budget,
+/// so the clamp only bounds the fit's lift.
+fn clamp_to_physical(planning: u64, system: u64, dedicated: u64) -> u64 {
+    if dedicated == 0 {
+        planning
+    } else {
+        planning.min(dedicated.saturating_sub(PHYSICAL_HEADROOM).max(system))
+    }
+}
+
+const PHYSICAL_HEADROOM: u64 = 256 << 20;
 
 fn capped_budget(system: u64, asked: u64) -> u64 {
     if asked == 0 { system } else { system.min(asked) }
+}
+
+/// The planning budget for the card's LOCAL group: the system's budget
+/// plus about 3/32, hard-capped at `LARP_BUDGET_FIT_CAP_MB` (default 768 MiB).
+/// Enabled by default in Cal (`LARP_BUDGET_FIT=0` or `=off` disables).
+/// Only the LOCAL Budget is fitted: CurrentUsage and the NON_LOCAL group
+/// stay real, so the Shared figures remain the spill indicator.
+pub(crate) fn fitted_budget(real: u64) -> u64 {
+    fitted_budget_with(real, fit_off(), fit_cap())
+}
+
+/// [`fitted_budget`]'s arithmetic: `real` plus 3/32, at most `cap` extra,
+/// never for a budget of 1 MiB or less.
+fn fitted_budget_with(real: u64, off: bool, cap: u64) -> u64 {
+    if off || real <= (1 << 20) {
+        return real;
+    }
+    let extra = ((real >> 4) + (real >> 5)).min(cap);
+    real.saturating_add(extra)
+}
+
+fn fit_off() -> bool {
+    static OFF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *OFF.get_or_init(|| {
+        let off = std::env::var("LARP_BUDGET_FIT")
+            .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"));
+        tracing::info!(off, "perf: budget fit on the planning budget (LARP_BUDGET_FIT)");
+        off
+    })
+}
+
+/// Whether a `LARP_BUDGET_FIT` value explicitly enables: `1` or `on`.
+#[allow(dead_code)]
+fn fit_on_value(v: &str) -> bool {
+    matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on")
+}
+
+/// `LARP_BUDGET_FIT_CAP_MB=<n>`: the hard limit on the automatic headroom,
+/// in MiB. Default 768.
+fn fit_cap() -> u64 {
+    static CAP: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    *CAP.get_or_init(|| {
+        std::env::var("LARP_BUDGET_FIT_CAP_MB")
+            .ok()
+            .and_then(|v| v.trim().parse::<u64>().ok())
+            .map(|mib| mib.saturating_mul(1 << 20))
+            .unwrap_or(768 << 20)
+    })
 }
 
 /// Sample after a large allocation without resetting this frame's placement accounting.
@@ -758,8 +858,27 @@ pub fn texture_drop_status() -> String {
 
 /// Price both texture and DEFAULT copy heap growth since the DXGI sample.
 /// Published and in-flight slab capacity are counted once in reserved().
+///
+/// Copy-slab growth is priced only with `LARP_COPY_SLAB_PRICE=1` (the
+/// v0.7.7 rule). Unset or `0` restores the v0.7.6 rule: texture growth is
+/// never refused because copy slabs grew in the same look window. Refused
+/// growth falls back to slower paths and shows as late or missing textures
+/// while the card still has room; refusing can cost more than it saves,
+/// the same lesson as the removed slab auto-gate.
 pub(crate) fn may_grow(bytes: u64) -> bool {
-    may_grow_after(look(), crate::texheap::bytes().map(|[heaps, _]| heaps), crate::ownedslab::reserved(), bytes)
+    let slabs = if price_copy_slabs() { crate::ownedslab::reserved() } else { 0 };
+    may_grow_after(look(), crate::texheap::bytes().map(|[heaps, _]| heaps), slabs, bytes)
+}
+
+/// `LARP_COPY_SLAB_PRICE=1` only: price copy-slab growth into the card
+/// growth checks ([`may_grow`]). Default off.
+fn price_copy_slabs() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = std::env::var("LARP_COPY_SLAB_PRICE").is_ok_and(|v| v.trim() == "1");
+        tracing::info!(on, "perf: price copy-slab growth into card growth (LARP_COPY_SLAB_PRICE)");
+        on
+    })
 }
 
 fn may_grow_after(l: Look, heaps: Option<u64>, slabs: u64, bytes: u64) -> bool {
@@ -827,7 +946,7 @@ impl Look {
     fn demote_due(&self, pending: u64, force: bool) -> bool {
         let Some(f) = pressure_figures(self.figures) else { return false };
         let sustained = self.over_since.is_some_and(|first| self.frame.saturating_sub(first) >= 2);
-        (force || f.budget < SHARE_UNDER)
+        (force || f.system < SHARE_UNDER)
             && (f.used >= f.budget || sustained)
             && f.used.saturating_sub(pending) > f.target().saturating_sub(128 << 20)
     }
@@ -840,12 +959,12 @@ impl Look {
         // Keep the configured floor through loading and pauses. Only stack
         // reserves for live features, reading published state under LOOK.
         let cap = if RESERVE.is_some() {
-            copy_placement_cap(f.budget, upscaler_on(), 0, *RESERVE)
+            copy_placement_cap(f, upscaler_on(), 0, *RESERVE)
         } else {
             let rr = crate::dlss::rr_resident();
             let fg = crate::dlssfg::reserved_generated_each().max(crate::xefg::reserved_generated_each());
             let features = feature_reserve_bytes(rr, crate::dlss::nr::reserve_active(), fg, crate::framewarp::reserve_active());
-            copy_placement_cap(f.budget, upscaler_on() || crate::xefg::presents(), features, None)
+            copy_placement_cap(f, upscaler_on() || crate::xefg::presents(), features, None)
         };
         let slabs = crate::ownedslab::reserved().saturating_sub(self.slabs);
         cap.saturating_sub(f.used).saturating_sub(self.placed).saturating_sub(slabs)
@@ -881,15 +1000,15 @@ fn feature_reserve_bytes(rr: bool, nr: bool, fg_generated_each: u32, frame_warp:
 
 /// Keep the placement reserve separate from texture pressure and compaction.
 /// An explicit zero restores the original cap, including its RR/FG allowance.
-fn copy_placement_cap(budget: u64, upscaler: bool, features: u64, reserve: Option<u64>) -> u64 {
+fn copy_placement_cap(f: Figures, upscaler: bool, features: u64, reserve: Option<u64>) -> u64 {
     let room = match reserve {
-        Some(0) => return placement_cap(budget, upscaler),
+        Some(0) => return placement_cap(f, upscaler),
         Some(bytes) => bytes,
-        None if budget >= SHARE_UNDER => features,
+        None if f.system >= SHARE_UNDER => features,
         None if upscaler => features.max(768 << 20),
         None => features.max(512 << 20),
     };
-    (budget / 10 * 8).saturating_sub(room).max(budget / 2)
+    (f.budget / 10 * 8).saturating_sub(room).max(f.budget / 2)
 }
 
 /// Nonblocking recheck for the shadow owner. The caller owns the mode
@@ -920,9 +1039,9 @@ const UPSCALER_ROOM: u64 = 512 << 20;
 /// [`SHARE_UNDER`] with Ray Reconstruction or frame generation on. A copy
 /// past it is placed in the PC's memory, which costs reads over the bus;
 /// past the budget the system pages and the device is removed.
-fn placement_cap(budget: u64, upscaler: bool) -> u64 {
-    let cap = budget / 10 * 8;
-    if upscaler && budget < SHARE_UNDER { cap.saturating_sub(UPSCALER_ROOM) } else { cap }
+fn placement_cap(f: Figures, upscaler: bool) -> u64 {
+    let cap = f.budget / 10 * 8;
+    if upscaler && f.system < SHARE_UNDER { cap.saturating_sub(UPSCALER_ROOM) } else { cap }
 }
 
 /// Whether Ray Reconstruction or frame generation is on, so takes card
@@ -940,7 +1059,7 @@ pub(crate) fn compaction_threshold(f: Figures) -> u64 {
 }
 
 pub(crate) fn compaction_threshold_for(f: Figures, upscaler: bool) -> u64 {
-    f.target().saturating_sub(256 << 20).min(placement_cap(f.budget, upscaler))
+    f.target().saturating_sub(256 << 20).min(placement_cap(f, upscaler))
 }
 
 fn placement_room() -> u64 {
@@ -978,7 +1097,7 @@ pub(crate) fn tight_budget() -> bool {
 fn cached_tight_budget(cache: &OnceLock<bool>, sample: impl FnOnce() -> Option<Figures>) -> bool {
     match cache.get() {
         Some(&tight) => tight,
-        None => pressure_figures(sample()).is_some_and(|f| *cache.get_or_init(|| f.budget < SHARE_UNDER)),
+        None => pressure_figures(sample()).is_some_and(|f| *cache.get_or_init(|| f.system < SHARE_UNDER)),
     }
 }
 
@@ -1073,6 +1192,12 @@ pub(crate) fn line(a: &crate::hostmem::Account, kept: u64) -> String {
 mod tests {
     use super::*;
 
+    /// A card whose planning budget is the system's (no budget fit), for the
+    /// placement tests written before `LARP_BUDGET_FIT` (#4269).
+    fn card(budget: u64) -> Figures {
+        Figures { budget, system: budget, used: 0 }
+    }
+
     #[test]
     fn pool_free_space_preserves_all_five_indices_and_saturates() {
         let mib = 1 << 20;
@@ -1084,6 +1209,12 @@ mod tests {
     const GIB: u64 = 1 << 30;
     /// A Series S-like budget: what the system gives an 8 GB card.
     const EIGHT_GB_BUDGET: u64 = 71 * GIB / 10;
+
+
+    #[test]
+    fn copy_slab_pricing_is_off_by_default() {
+        assert!(!super::price_copy_slabs());
+    }
 
     #[test]
     fn zero_budget_skips_pressure_sampling_but_keeps_refusals() {
@@ -1155,6 +1286,82 @@ mod tests {
         assert!(may_grow_after(l, Some(GIB + 2), 0, slab));
     }
 
+    #[test]
+    fn budget_fit_fits_the_planning_budget_and_keeps_asked_lower() {
+        let mib = 1 << 20;
+        // asked == 0: the planning budget is the fitted system budget.
+        assert_eq!(capped_budget(fitted_budget_with(5152 * mib, false, 768 * mib), 0), 5635 * mib);
+        // the launch's --card-budget still wins where lower.
+        assert_eq!(capped_budget(fitted_budget_with(5152 * mib, false, 768 * mib), 4800 * mib), 4800 * mib);
+        assert_eq!(capped_budget(fitted_budget_with(12288 * mib, false, 768 * mib), 0), 12288 * mib + 768 * mib);
+        assert_eq!(capped_budget(fitted_budget_with(mib, false, 768 * mib), 0), mib);
+    }
+
+    #[test]
+    fn effective_budget_applies_the_fit() {
+        let mib = 1 << 20;
+        let expected = if super::fit_off() { 5152 * mib } else { 5635 * mib };
+        assert_eq!(super::effective_budget(5152 * mib), expected);
+    }
+
+    #[test]
+    fn planning_never_reaches_physical_memory() {
+        let mib = 1 << 20;
+        assert_eq!(super::clamp_to_physical(5635 * mib, 5152 * mib, 6144 * mib), 5635 * mib);
+        assert_eq!(super::clamp_to_physical(7951 * mib, 7424 * mib, 8192 * mib), 7936 * mib);
+        assert_eq!(super::clamp_to_physical(5635 * mib, 5152 * mib, 0), 5635 * mib);
+        assert_eq!(super::clamp_to_physical(7500 * mib, 7500 * mib, 7600 * mib), 7500 * mib);
+        assert_eq!(super::clamp_to_physical(7900 * mib, 7500 * mib, 7600 * mib), 7500 * mib);
+    }
+
+    #[test]
+    fn card_budget_only_lowers() {
+        let mib = 1 << 20;
+        assert_eq!(super::asked_ceiling(0, 5152 * mib), 0);
+        assert_eq!(super::asked_ceiling(4800 * mib, 5152 * mib), 4800 * mib);
+        assert_eq!(super::asked_ceiling(6000 * mib, 5152 * mib), 5152 * mib);
+    }
+
+    #[test]
+    fn fit_on_takes_one_or_on() {
+        assert!(super::fit_on_value("1"));
+        assert!(super::fit_on_value("on"));
+        assert!(super::fit_on_value(" ON "));
+        assert!(!super::fit_on_value("0"));
+        assert!(!super::fit_on_value("off"));
+        assert!(!super::fit_on_value("auto"));
+        assert!(!super::fit_on_value(""));
+    }
+
+    #[test]
+    fn fitted_budget_adds_three_thirty_seconds_capped() {
+        const MIB: u64 = 1 << 20;
+        // 5152 MiB * 3/32 = 483 MiB, under the 768 MiB cap.
+        assert_eq!(super::fitted_budget_with(5152 * MIB, false, 768 * MIB), 5152 * MIB + 483 * MIB);
+        // 12288 MiB * 3/32 = 1152 MiB, capped at 768.
+        assert_eq!(super::fitted_budget_with(12288 * MIB, false, 768 * MIB), 12288 * MIB + 768 * MIB);
+        assert_eq!(super::fitted_budget_with(5152 * MIB, true, 768 * MIB), 5152 * MIB);
+        assert_eq!(super::fitted_budget_with(MIB, false, 768 * MIB), MIB);
+        assert_eq!(super::fitted_budget_with(0, false, 768 * MIB), 0);
+    }
+
+    #[test]
+    fn the_budget_drop_case_keeps_the_lift_calm_and_presses_at_the_planning_numbers() {
+        let mib = 1 << 20;
+        let system = 7000 * mib;
+        let budget = fitted_budget_with(system, false, 768 * mib);
+        assert_eq!(budget >> 20, 7656);
+        let drop = |used: u64| Figures { budget, system, used: used * mib };
+        assert_eq!(drop(7200).target() >> 20, 7656 - 7656 / 32 - 1);
+        assert_eq!(first_pressure(drop(7200)).floor(), 0);
+        assert_eq!(first_pressure(drop(7416)).floor(), 0);
+        assert_eq!(first_pressure(drop(7417)).floor(), CARD_OVER);
+        assert_eq!(first_pressure(drop(7656)).floor(), CARD_OVER);
+        assert_eq!(first_pressure(drop(7657)).floor(), MOST_PRESSURE);
+        let steady = Figures { budget, system: budget, used: 7200 * mib };
+        assert_eq!(first_pressure(steady).floor(), 0);
+    }
+
     #[cfg(windows)]
     #[test]
     fn summary_samples_process_and_system_memory() {
@@ -1199,12 +1406,12 @@ mod tests {
 
     #[test]
     fn an_eight_gb_card_keeps_room_for_the_upscaler_and_frame_generation() {
-        let plain = placement_cap(EIGHT_GB_BUDGET, false);
-        let upscaled = placement_cap(EIGHT_GB_BUDGET, true);
+        let plain = placement_cap(card(EIGHT_GB_BUDGET), false);
+        let upscaled = placement_cap(card(EIGHT_GB_BUDGET), true);
         assert_eq!(plain, EIGHT_GB_BUDGET / 10 * 8, "with neither on, as before");
         assert_eq!(plain - upscaled, UPSCALER_ROOM);
-        assert_eq!(copy_placement_cap(EIGHT_GB_BUDGET, true, 0, Some(0)), upscaled);
-        assert_eq!(copy_placement_cap(EIGHT_GB_BUDGET, false, 0, Some(0)), plain);
+        assert_eq!(copy_placement_cap(card(EIGHT_GB_BUDGET), true, 0, Some(0)), upscaled);
+        assert_eq!(copy_placement_cap(card(EIGHT_GB_BUDGET), false, 0, Some(0)), plain);
     }
 
     #[test]
@@ -1223,7 +1430,8 @@ mod tests {
         assert!(!l.demote_due(0, true));
         l.record(8, Some(Figures { used: f.budget, ..f }));
         assert!(l.demote_due(0, false));
-        l.record(9, Some(Figures { used: SHARE_UNDER, budget: SHARE_UNDER, ..f }));
+        // #4269: the SHARE_UNDER classification reads the system budget, not the planning one.
+        l.record(9, Some(Figures { used: SHARE_UNDER, budget: SHARE_UNDER, system: SHARE_UNDER, ..f }));
         assert!(!l.demote_due(0, false));
         assert!(l.demote_due(0, true));
         l.record(10, Some(Figures { budget: 0, ..f }));
@@ -1239,23 +1447,23 @@ mod tests {
                 let tight = budget < SHARE_UNDER;
                 let reserve = if !tight { 0 } else if upscaler { 768 << 20 } else { 512 << 20 };
                 let legacy = base - if tight && upscaler { UPSCALER_ROOM } else { 0 };
-                assert_eq!(copy_placement_cap(budget, upscaler, 0, None), base - reserve);
-                assert_eq!(copy_placement_cap(budget, upscaler, 0, Some(0)), legacy);
-                assert_eq!(copy_placement_cap(budget, upscaler, 0, Some(u64::MAX)), budget / 2);
-                assert_eq!(copy_placement_cap(budget, upscaler, 0, Some(1 << 20)), base - (1 << 20));
+                assert_eq!(copy_placement_cap(card(budget), upscaler, 0, None), base - reserve);
+                assert_eq!(copy_placement_cap(card(budget), upscaler, 0, Some(0)), legacy);
+                assert_eq!(copy_placement_cap(card(budget), upscaler, 0, Some(u64::MAX)), budget / 2);
+                assert_eq!(copy_placement_cap(card(budget), upscaler, 0, Some(1 << 20)), base - (1 << 20));
                 assert_eq!(compaction_threshold_for(f, upscaler), legacy);
                 assert_eq!(f.target(), budget - budget / 32);
             }
         }
-        assert_eq!(copy_placement_cap(GIB, true, 0, None), GIB / 2);
+        assert_eq!(copy_placement_cap(card(GIB), true, 0, None), GIB / 2);
     }
 
     #[test]
     fn eight_gb_copy_floor_survives_loading_before_rr_or_fg_initializes() {
         let base = EIGHT_GB_BUDGET / 10 * 8;
         let idle = feature_reserve_bytes(false, false, 0, false);
-        assert_eq!(copy_placement_cap(EIGHT_GB_BUDGET, true, idle, None), base - (768 << 20));
-        assert_eq!(copy_placement_cap(EIGHT_GB_BUDGET, false, idle, None), base - (512 << 20));
+        assert_eq!(copy_placement_cap(card(EIGHT_GB_BUDGET), true, idle, None), base - (768 << 20));
+        assert_eq!(copy_placement_cap(card(EIGHT_GB_BUDGET), false, idle, None), base - (512 << 20));
     }
 
     #[test]
@@ -1276,26 +1484,26 @@ mod tests {
         let stacked = feature_reserve_bytes(true, true, 3, true);
         for budget in [11 * GIB, 15 * GIB, 16 * GIB, 24 * GIB] {
             let base = budget / 10 * 8;
-            assert_eq!(copy_placement_cap(budget, false, 0, None), base);
-            assert_eq!(copy_placement_cap(budget, true, stacked, None), base - stacked);
+            assert_eq!(copy_placement_cap(card(budget), false, 0, None), base);
+            assert_eq!(copy_placement_cap(card(budget), true, stacked, None), base - stacked);
             // Explicit LARP_COPY_ADMIT_RESERVE_MB=0 restores stock placement_cap.
-            assert_eq!(copy_placement_cap(budget, true, stacked, Some(0)), base);
+            assert_eq!(copy_placement_cap(card(budget), true, stacked, Some(0)), base);
             assert_eq!(
-                copy_placement_cap(budget, true, stacked, Some(1024 << 20)),
+                copy_placement_cap(card(budget), true, stacked, Some(1024 << 20)),
                 base - (1024 << 20)
             );
         }
         // Tight cards keep at least the 512 / 768 MiB floor and clamp at budget / 2.
         let small = 6 * GIB;
-        assert_eq!(copy_placement_cap(small, false, 256 << 20, None), small / 10 * 8 - (512 << 20));
-        assert_eq!(copy_placement_cap(small, true, stacked, None), small / 2);
+        assert_eq!(copy_placement_cap(card(small), false, 256 << 20, None), small / 10 * 8 - (512 << 20));
+        assert_eq!(copy_placement_cap(card(small), true, stacked, None), small / 2);
     }
 
     #[test]
     fn cards_with_room_place_as_before_with_the_upscaler_on() {
         for budget in [SHARE_UNDER, 15 * GIB, 16 * GIB, 22 * GIB, 24 * GIB] {
-            assert_eq!(placement_cap(budget, true), budget / 10 * 8, "budget {} MB", budget >> 20);
-            assert_eq!(placement_cap(budget, false), budget / 10 * 8);
+            assert_eq!(placement_cap(card(budget), true), budget / 10 * 8, "budget {} MB", budget >> 20);
+            assert_eq!(placement_cap(card(budget), false), budget / 10 * 8);
         }
     }
 
@@ -1311,11 +1519,11 @@ mod tests {
         let card = |budget| Figures { budget, system: budget, used: 0 };
         let f = card(EIGHT_GB_BUDGET);
         let plain = compaction_threshold_for(f, false);
-        assert_eq!(plain, placement_cap(f.budget, false));
+        assert_eq!(plain, placement_cap(f, false));
         assert!(plain < f.target() - (256 << 20));
         assert_eq!(compaction_threshold_for(f, true), plain - UPSCALER_ROOM);
         for budget in [SHARE_UNDER, 16 * GIB] {
-            assert_eq!(compaction_threshold_for(card(budget), true), placement_cap(budget, false));
+            assert_eq!(compaction_threshold_for(card(budget), true), placement_cap(card(budget), false));
         }
         // On a small budget the existing target margin can be tighter.
         let tiny = card(2 * GIB);
