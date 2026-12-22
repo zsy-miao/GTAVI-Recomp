@@ -118,7 +118,7 @@ test('all launcher catalogs cover the native navigation and pairing messages', a
   const files = readdirSync(dir).filter(f => f.endsWith('.ts'))
   assert.equal(files.length, 13)
   const native = readFileSync(new URL('../src-tauri/src/process/runner.rs', import.meta.url), 'utf8')
-  const hint = native.match(/"(The selected vodka\.exe is from an older release[^"]+)"/)[1]
+  const hint = native.match(/"(The selected (?:vodka|cal)\.exe is from an older release[^"]+)"/)[1].replaceAll('cal.exe', 'vodka.exe')
   for (const file of files) {
     const { default: catalog } = await import(new URL(file, dir))
     assert.ok(catalog[hint]?.includes('--console'), file)

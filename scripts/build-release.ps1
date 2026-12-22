@@ -549,6 +549,7 @@ $copies = [ordered]@{
     'licenses/D3D12MA-NOTICES.txt' = 'crates\larp-gpu\d3d12ma\NOTICES.txt'
     'licenses/NIS-LICENSE.txt' = 'crates\larp-gpu\src\nis\LICENSE.txt'
     'licenses/VI-Ultrawide-CREDITS.txt' = 'crates\larp-ultrawide\CREDITS.txt'
+    'plugins/cal_exit.asi' = 'plugins\cal_exit.asi'
 }
 
 # A release folder where someone installed runtimes or copied personal data is in use.

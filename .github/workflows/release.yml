@@ -30,6 +30,12 @@ jobs:
         with:
           toolchain: '1.98.1'
 
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            launcher/src-tauri -> launcher/src-tauri/target
+
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

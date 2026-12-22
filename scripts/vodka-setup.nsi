@@ -23,7 +23,7 @@ Unicode True
 !endif
 
 !define APP_NAME "Cal"
-!define PUBLISHER "skuza-oss"
+!define PUBLISHER "JamesCicada"
 !define WEBSITE "https://jamescicada.github.io/Cal/"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}"
 !define APP_KEY "Software\${APP_NAME}"
@@ -107,6 +107,7 @@ Section "Uninstall"
   !include "${UNINSTALL_FILES}"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR\shader-replace"
+  RMDir "$INSTDIR\plugins"
   RMDir "$INSTDIR\scripts"
   RMDir "$INSTDIR\linux"
   RMDir "$INSTDIR\licenses"

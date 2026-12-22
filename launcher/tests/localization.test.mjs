@@ -729,11 +729,17 @@ function requiredMessages() {
     "AMD shader compiler crashed (0xC0000005). Update your Radeon driver. If it happens again, share launcher.log.",
     "Crash (0xC0000005 in AMD shader compiler): Update your AMD Radeon driver, try Series S, and share launcher.log if the crash repeats.",
   ]) {
-    assert.ok(nativeSources.includes(JSON.stringify(message)), 'Native message changed: ' + message)
+    assert.ok(
+      nativeSources.includes(JSON.stringify(message)) ||
+      nativeSources.includes(JSON.stringify(message.replaceAll('vodka.exe', 'cal.exe').replaceAll('vodka-win64.zip', 'cal-win64.zip'))),
+      'Native message changed: ' + message
+    )
     required.add(message)
   }
   const processSource = read('../src-tauri/src/process.rs') + '\n' + read('../src-tauri/src/process/runner.rs')
-  for (const [, message] of processSource.matchAll(/output\.message\("([^"]+)"\)/g)) required.add(message)
+  for (const [, message] of processSource.matchAll(/output\.message\("([^"]+)"\)/g)) {
+    required.add(message.replaceAll('cal.exe', 'vodka.exe'))
+  }
   // Completion notices also arrive over IPC, assembled from the process kind.
   const completion = processSource.match(/let message = if output\.status\.cancelled\b(.*?)output\.note\(&message\)/s)[1]
   for (const [, message] of completion.matchAll(/"([^"]+)"\.into\(\)/g)) required.add(message)
@@ -741,7 +747,7 @@ function requiredMessages() {
   const kindLabels = processSource.match(/fn label\(self\).*?match self \{([^}]+)}/s)[1]
   for (const [, label] of kindLabels.matchAll(/Self::\w+ => "([^"]+)"/g)) required.add(finished.replace('{}', label))
   const brands = /^(?:Xbox|PlayStation|DLSS|XeSS|FSR|RCAS|CAS|NIS|NVIDIA Reflex|VODKA|HDR10|Series [XS]|USB|LS\+RS|[LR][SBT]|[A-Z]|MB|GB|MiB|GiB|vodka\.exe)$/
-  return [...required].filter(key => /[a-z]/i.test(key) && !brands.test(key))
+  return [...required].map(key => key.replaceAll('cal.exe', 'vodka.exe')).filter(key => /[a-z]/i.test(key) && !brands.test(key))
 }
 
 test('startup recovery renders localized notices and opens only the relevant destination', async () => {
@@ -1253,7 +1259,7 @@ test('Bindings: saving a stale edit explains how to recover in each language', a
 })
 
 test('Play: the missing shader-replace launch error is localized and keeps its path', async () => {
-  const literal = /"(Missing 'shader-replace' folder next to vodka\.exe \(\{\}\)\.[^"]*)"/.exec(read('../src-tauri/src/process/environment.rs'))?.[1]
+  const literal = /"(Missing 'shader-replace' folder next to (?:vodka|cal)\.exe \(\{\}\)\.[^"]*)"/.exec(read('../src-tauri/src/process/environment.rs'))?.[1]
   assert.ok(literal, 'The launch environment no longer sends this message')
   const path = 'F:\\Games (SSD)\\VODKA\\shader-replace'
   const message = literal.replace('{}', path)
@@ -1280,7 +1286,7 @@ test('Play: the first shader scan line is not shown as raw tool output', async (
 test('Updater: a failed download is not shown as a download in progress', async () => {
   // main.rs formats the context chain as "outer: cause" in its IPC reply.
   const contexts = [...read('../src-tauri/src/updater.rs').matchAll(/\.context\("(Downloading [^"]+)"\)/g)].map(match => match[1])
-  assert.ok(contexts.includes('Downloading SHA256SUMS.txt') && contexts.includes('Downloading vodka-win64.zip'))
+  assert.ok(contexts.includes('Downloading SHA256SUMS.txt') && contexts.includes('Downloading cal-win64.zip'))
   const cause = 'error sending request for url (https://example.invalid/file)'
   for (const code of languages) {
     await setLanguage(code, null)
