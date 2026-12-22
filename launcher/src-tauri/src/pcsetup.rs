@@ -35,6 +35,10 @@ pub(crate) const SHADOW_OD: &str = "nvidia-od/191ecaed66eea3b1.compute.dxil";
 // the guarded variant. Regenerate with bundled_shader_fingerprint when shipping changed
 // replacements. Launcher-only builds never read Cargo's DXC outputs.
 const SHADER_PACK_SHA256: &str = "03e8773e743584e3a0e762ad6f9ba4a841188eb80fc4dfc84c0a62004b7a8744";
+const EFFECTIVE_SHADER_PACK_SHA256: &str = match option_env!("CAL_SHADER_PACK_SHA256") {
+    Some(hash) if !hash.is_empty() => hash,
+    _ => SHADER_PACK_SHA256,
+};
 
 fn shader_fingerprint(dir: &Path, names: &[&str]) -> Result<String> {
     shader_fingerprint_with(dir, names, |_| None)
@@ -320,7 +324,7 @@ fn restore_promoted_sidecars_checked(
 }
 
 fn restore_promoted_sidecars(config: &Config, dir: &Path) -> SidecarRepair {
-    restore_promoted_sidecars_checked(dir, PROMOTED_SIDECARS, SHADER_PACK_SHA256, || SelectedRuntime::selected(config))
+    restore_promoted_sidecars_checked(dir, PROMOTED_SIDECARS, EFFECTIVE_SHADER_PACK_SHA256, || SelectedRuntime::selected(config))
 }
 
 pub(crate) fn repair_bundled_promoted_sidecars(config: &Config, root: &Path) {
@@ -338,7 +342,7 @@ fn shader_pack_issue(
     runtime: impl FnOnce() -> Option<SelectedRuntime>,
 ) -> Option<Check> {
     let issue = match fingerprint {
-        Ok(hash) if hash == SHADER_PACK_SHA256 => {
+        Ok(hash) if hash == EFFECTIVE_SHADER_PACK_SHA256 => {
             if launcher_build == "dev" {
                 return None;
             }

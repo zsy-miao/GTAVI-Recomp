@@ -68,6 +68,7 @@ fn main() {
     println!("cargo:rerun-if-env-changed=VODKA_SOURCE_COMMIT");
     let commit = env::var("VODKA_SOURCE_COMMIT").unwrap_or_else(|_| "dev".into());
     println!("cargo:rustc-env=VODKA_SOURCE_COMMIT={commit}");
+    println!("cargo:rerun-if-env-changed=CAL_SHADER_PACK_SHA256");
     emit_shipped_shaders();
     limit_imports_to_system32();
     tauri_build::build();
